@@ -98,12 +98,34 @@
               <div><span>Время</span><b id="finalTime">0:00</b></div>
               <div><span>Рекорд</span><b id="finalBest">0</b></div>
             </div>
+            <div class="board-submit" id="boardSubmit" hidden>
+              <label for="nickname">Как записать тебя в таблицу?</label>
+              <div class="board-submit-row">
+                <input type="text" id="nickname" maxlength="20" autocomplete="off" placeholder="Имя (необязательно)">
+                <button class="btn primary" id="saveScoreBtn" type="button">В таблицу</button>
+              </div>
+              <p class="board-status" id="boardStatus"></p>
+            </div>
+
             <div class="btn-row">
               <button class="btn primary" id="againBtn" type="button">Играть снова</button>
               <button class="btn ghost" id="menuBtn" type="button">Сменить поле</button>
+              <button class="btn ghost" id="boardBtn" type="button">Таблица рекордов</button>
               <button class="btn ghost" id="hubBtn" type="button">Другие игры</button>
             </div>
             <p class="hint">Или нажми <b>Enter</b></p>
+          </section>
+
+          <section class="panel panel-board" id="panelBoard" hidden>
+            <p class="eyebrow">Топ-10 · Медовые рекорды</p>
+            <h2>Таблица<br><span>чемпионов</span></h2>
+            <ol class="board-list" id="boardList"></ol>
+            <p class="board-empty" id="boardEmpty" hidden>Пока никто не попал в таблицу — стань первым!</p>
+            <p class="board-error" id="boardError" hidden>Не удалось загрузить таблицу. Попробуй позже.</p>
+            <div class="btn-row">
+              <button class="btn primary" id="boardBackBtn" type="button">В меню</button>
+            </div>
+            <p class="hint">Нажми <b>Enter</b>, чтобы вернуться</p>
           </section>
         </div>
       </div>
