@@ -33,7 +33,7 @@
 
 Статический сайт для Cloudflare Pages:
 
-- **Build command:** `sh build.sh`
+- **Build command:** `cmd /c build.cmd`
 - **Build output directory:** `dist`
 - Домен: бесплатный `*.pages.dev` или свой.
 
