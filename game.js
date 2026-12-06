@@ -455,6 +455,16 @@ const el = {
   finalHigh: document.getElementById('finalHigh'),
   finalLevel: document.getElementById('finalLevel'),
   overText: document.getElementById('overText'),
+  panelBoard: document.getElementById('panelBoard'),
+  boardList: document.getElementById('boardList'),
+  boardEmpty: document.getElementById('boardEmpty'),
+  boardError: document.getElementById('boardError'),
+  boardBtn: document.getElementById('boardBtn'),
+  boardBackBtn: document.getElementById('boardBackBtn'),
+  boardSubmit: document.getElementById('boardSubmit'),
+  nickname: document.getElementById('nickname'),
+  saveScoreBtn: document.getElementById('saveScoreBtn'),
+  boardStatus: document.getElementById('boardStatus'),
   stage: document.getElementById('stage')
 };
 
@@ -1421,9 +1431,10 @@ function gameOver() {
   el.finalHigh.textContent = formatNumber(highScore);
   el.finalLevel.textContent = String(level);
   el.overText.textContent = score > 0
-    ? `Баарен собрал ${formatNumber(score)} очков и добрался до уровня ${level}. Мёд всё ещё ждёт!`
-    : 'Проказники оказались быстрее. Но мёд всё ещё ждёт!';
+    ? `Баарен собрал ${formatNumber(score)} очков и добрался до уровня ${level}. Папа и Ариша гордятся!`
+    : 'Проказники оказались быстрее. Но Папа и Ариша верят в тебя — мёд всё ещё ждёт!';
   showOverlay('over');
+  resetBoardSubmit();
   sfx.gameOver();
 }
 
@@ -1434,10 +1445,143 @@ function startGame() {
   level = 1;
   nextExtraLife = 10000;
   lastLivesRendered = -1;
+  stateBoardOpen = false;
   hideOverlay();
   setupLevel();
   sfx.start();
   updateHUD();
+}
+
+/* ---------- Лидерборд (Cloudflare Worker + D1) ---------- */
+
+const LEADERBOARD_API = 'https://medovyy-labirint.workers.dev';
+const DIFF_LABELS = { easy: 'Лёгкий', medium: 'Средний', hard: 'Сложный' };
+
+let stateBoardOpen = false;
+let boardMyRow = null;
+let scoreSubmitDone = false;
+let pendingGameResult = null;
+
+function apiGetScores() {
+  return fetch(LEADERBOARD_API + '/scores', {
+    headers: { 'X-Client-Origin': location.origin + location.pathname }
+  }).then((res) => {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  });
+}
+
+function apiPostScore(entry) {
+  return fetch(LEADERBOARD_API + '/scores', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Client-Origin': location.origin + location.pathname
+    },
+    body: JSON.stringify(entry)
+  }).then((res) => {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  });
+}
+
+function boardLabel(row) {
+  return `${DIFF_LABELS[row.level] || row.level} · ${row.levelNum || '?'} ур.`;
+}
+
+function renderBoard(rows, highlightNickname) {
+  boardMyRow = null;
+  el.boardList.innerHTML = '';
+  el.boardEmpty.hidden = rows.length > 0;
+  rows.forEach((row, i) => {
+    const li = document.createElement('li');
+    li.className = 'board-row' + (highlightNickname && row.nickname === highlightNickname ? ' me' : '');
+    if (highlightNickname && row.nickname === highlightNickname) boardMyRow = li;
+    const pos = document.createElement('span');
+    pos.className = 'board-pos';
+    pos.textContent = String(i + 1);
+    const name = document.createElement('span');
+    name.className = 'board-name';
+    name.textContent = row.nickname || 'Без имени';
+    name.title = name.textContent;
+    const sc = document.createElement('span');
+    sc.className = 'board-score';
+    sc.textContent = formatNumber(row.score);
+    const meta = document.createElement('span');
+    meta.className = 'board-meta';
+    meta.textContent = boardLabel(row);
+    li.append(pos, name, sc, meta);
+    el.boardList.appendChild(li);
+  });
+}
+
+function loadLeaderboard(highlightNickname) {
+  el.boardError.hidden = true;
+  apiGetScores()
+    .then((data) => renderBoard(data.scores || [], highlightNickname))
+    .catch(() => {
+      el.boardEmpty.hidden = true;
+      el.boardError.hidden = false;
+    });
+}
+
+function showLeaderboard() {
+  stateBoardOpen = true;
+  showOverlay('board');
+  loadLeaderboard();
+  sfx.click();
+}
+
+function hideLeaderboard() {
+  stateBoardOpen = false;
+  showStartMenu();
+}
+
+function resetBoardSubmit() {
+  scoreSubmitDone = false;
+  pendingGameResult = { score, level, difficulty: difficultyKey };
+  el.boardSubmit.hidden = score <= 0;
+  el.boardStatus.textContent = '';
+  el.boardStatus.className = 'board-status';
+  const savedName = loadText('sba-pacman-nickname', '');
+  el.nickname.value = savedName;
+}
+
+function setBoardStatus(text, cls) {
+  el.boardStatus.textContent = text;
+  el.boardStatus.className = 'board-status' + (cls ? ' ' + cls : '');
+}
+
+function submitScore() {
+  if (scoreSubmitDone) return;
+  const nickname = el.nickname.value.trim().slice(0, 20) || 'Без имени';
+  saveText('sba-pacman-nickname', nickname);
+  const entry = {
+    nickname,
+    score: pendingGameResult.score,
+    level: pendingGameResult.difficulty,
+    levelNum: pendingGameResult.level
+  };
+  scoreSubmitDone = true;
+  el.saveScoreBtn.disabled = true;
+  setBoardStatus('Записываем…', '');
+  apiPostScore(entry)
+    .then((res) => {
+      const inTop = !!(res && res.rank && res.rank >= 1);
+      setBoardStatus(inTop
+        ? `Готово! Ты на ${res.rank}-м месте 🏆`
+        : 'Записано! Попробуй побить свой счёт.', 'ok');
+      loadLeaderboard(nickname);
+      setTimeout(() => {
+        el.boardSubmit.hidden = true;
+        if (boardMyRow) boardMyRow.scrollIntoView({ block: 'nearest' });
+      }, 700);
+    })
+    .catch(() => {
+      scoreSubmitDone = false;
+      el.saveScoreBtn.disabled = false;
+      setBoardStatus('Не удалось записать результат. Попробуй ещё раз.', 'err');
+    });
 }
 
 /* ---------- Оверлеи и управление ---------- */
@@ -1447,6 +1591,7 @@ function showOverlay(which) {
   el.panelStart.hidden = which !== 'start';
   el.panelPause.hidden = which !== 'pause';
   el.panelOver.hidden = which !== 'over';
+  el.panelBoard.hidden = which !== 'board';
 }
 
 function hideOverlay() {
@@ -1513,7 +1658,7 @@ function bindInput() {
     } else if (code === 'KeyM') {
       toggleMute();
     } else if (code === 'Enter' || code === 'Space') {
-      if (state === 'menu' || state === 'gameover') startGame();
+      if (!stateBoardOpen && (state === 'menu' || state === 'gameover')) startGame();
       else if (state === 'paused') togglePause();
     }
   }, { passive: false });
@@ -1538,6 +1683,18 @@ function bindInput() {
 
   const menuBtn = document.getElementById('menuBtn');
   if (menuBtn) menuBtn.addEventListener('click', showStartMenu);
+
+  if (el.boardBtn) el.boardBtn.addEventListener('click', showLeaderboard);
+  if (el.boardBackBtn) el.boardBackBtn.addEventListener('click', hideLeaderboard);
+  if (el.saveScoreBtn) el.saveScoreBtn.addEventListener('click', submitScore);
+  if (el.nickname) {
+    el.nickname.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter') {
+        e.preventDefault();
+        submitScore();
+      }
+    });
+  }
 
   document.querySelectorAll('.dpad').forEach((btn) => {
     const dir = btn.dataset.dir;

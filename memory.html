@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061711">
+  <title>Супер Медведь: Медовая память</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="memory.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <a class="icon-btn home-btn" href="index.html" aria-label="В меню" title="В меню">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11v-9.5"/></svg>
+        </a>
+        <div class="brand-text">
+          <h1>Медовая память</h1>
+          <p>Найди все пары <span>· фан-игра</span></p>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="stats">
+          <div class="stat">
+            <span class="stat-label">Пары</span>
+            <strong id="pairsCount">0 / 8</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Ходы</span>
+            <strong id="movesCount">0</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Время</span>
+            <strong id="timeCount">0:00</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Рекорд</span>
+            <strong id="bestCount">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="tools">
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Выключить звук" title="Звук (M)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+        </button>
+        <button id="restartBtn" class="icon-btn" type="button" aria-label="Заново" title="Заново (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 1 2 4.9"/><path d="M5 17v-5h5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="game-area">
+      <div class="mem-stage" id="memStage">
+        <div class="mem-board" id="memBoard" aria-label="Карточки памяти"></div>
+
+        <div class="overlay show" id="overlay">
+          <section class="panel panel-start" id="panelStart">
+            <p class="eyebrow">Игра на память</p>
+            <h2>Медовая<br><span>память</span></h2>
+            <p class="lead">Переворачивай по две карточки и находи одинаковые. Проказники спрятались — запомни, где кто!</p>
+
+            <div class="difficulty-block">
+              <div class="difficulty-head"><span>Размер поля</span><small>карточки</small></div>
+              <div class="difficulty" role="radiogroup" aria-label="Размер поля">
+                <button class="diff-btn" type="button" data-difficulty="easy" role="radio" aria-checked="false">
+                  <b>Лёгкий</b><span>4 × 3</span>
+                </button>
+                <button class="diff-btn" type="button" data-difficulty="medium" role="radio" aria-checked="false">
+                  <b>Средний</b><span>4 × 4</span>
+                </button>
+                <button class="diff-btn active" type="button" data-difficulty="hard" role="radio" aria-checked="true">
+                  <b>Сложный</b><span>6 × 4</span>
+                </button>
+              </div>
+            </div>
+
+            <ul class="rules">
+              <li><i class="dot gold"></i>Открывай две карточки за ход.</li>
+              <li><i class="dot jar"></i>Пара совпала — карточки остаются открытыми.</li>
+              <li><i class="dot heart"></i>Чем меньше ходов — тем лучше рекорд.</li>
+            </ul>
+
+            <button class="btn primary" id="startBtn" type="button">Играть</button>
+            <p class="hint">Мышь или тап · <b>R</b> — заново · <b>M</b> — звук</p>
+            <p class="authors">🐻 Эту игру сделали Папа и Ариша 💛</p>
+            <p class="disclaimer">Неофициальная фанатская игра. Super Bear Adventure и её персонажи принадлежат Earthkwak Games.</p>
+          </section>
+
+          <section class="panel panel-over" id="panelWin" hidden>
+            <p class="eyebrow">Ура!</p>
+            <h2>Все пары<br><span>найдены!</span></h2>
+            <p class="lead" id="winText">Баарен доволен — память как сито, только наоборот!</p>
+            <div class="final-score">
+              <div><span>Ходы</span><b id="finalMoves">0</b></div>
+              <div><span>Время</span><b id="finalTime">0:00</b></div>
+              <div><span>Рекорд</span><b id="finalBest">0</b></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" id="againBtn" type="button">Играть снова</button>
+              <button class="btn ghost" id="menuBtn" type="button">Сменить поле</button>
+              <button class="btn ghost" id="hubBtn" type="button">Другие игры</button>
+            </div>
+            <p class="hint">Или нажми <b>Enter</b></p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>Сделали Папа и Ариша · по мотивам Super Bear Adventure · Earthkwak Games</p>
+      <p class="footer-small">Кто где спрятался?</p>
+    </footer>
+  </div>
+
+  <script src="memory.js"></script>
+</body>
+</html>
