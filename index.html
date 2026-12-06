@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061711">
+  <title>Супер Медведь: Медовый лабиринт</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge"><canvas id="brandPortrait" width="96" height="96" aria-hidden="true"></canvas></div>
+        <div class="brand-text">
+          <h1>Супер Медведь</h1>
+          <p>Медовый лабиринт <span>· фан-игра</span></p>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="stats">
+          <div class="stat">
+            <span class="stat-label">Счёт</span>
+            <strong id="score">0</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Рекорд</span>
+            <strong id="highScore">0</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Уровень</span>
+            <strong id="level">1</strong>
+          </div>
+          <div class="stat lives-stat">
+            <span class="stat-label">Жизни</span>
+            <div id="lives" class="lives" aria-label="Осталось жизней"></div>
+          </div>
+        </div>
+        <div class="honey-row">
+          <span class="honey-label">Мёд</span>
+          <div class="honey-track"><i id="honeyBar"></i></div>
+          <span id="honeyPct" class="honey-pct">0%</span>
+          <span id="diffBadge" class="mode-badge diff-badge">Сложный · 28 × 31</span>
+          <span id="modeBadge" class="mode-badge" title="Проказники не могут поймать Баарена">спокойный режим</span>
+        </div>
+      </div>
+
+      <div class="tools">
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Выключить звук" title="Звук (M)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+        </button>
+        <button id="pauseBtn" class="icon-btn" type="button" aria-label="Пауза" title="Пауза (P)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="game-area">
+      <div class="stage" id="stage">
+        <canvas id="game" width="672" height="744" aria-label="Лабиринт игры"></canvas>
+        <div class="stage-vignette" aria-hidden="true"></div>
+
+        <div class="overlay show" id="overlay">
+          <section class="panel panel-start" id="panelStart">
+            <p class="eyebrow">Фанатская игра по мотивам Super Bear Adventure</p>
+            <h2>Медовый<br><span>лабиринт</span></h2>
+            <p class="lead">Помоги Баарену собрать весь мёд, обхитрить лесных проказников и добраться до новых миров.</p>
+
+            <div class="cast" aria-label="Персонажи">
+              <div class="cast-card"><div class="portrait"><canvas data-portrait="baaren" width="120" height="120"></canvas></div><b>Баарен</b><span>герой</span></div>
+              <div class="cast-card"><div class="portrait"><canvas data-portrait="penguin" width="120" height="120"></canvas></div><b>Пингвин</b><span>проказник</span></div>
+              <div class="cast-card"><div class="portrait"><canvas data-portrait="croc" width="120" height="120"></canvas></div><b>Крокодил</b><span>проказник</span></div>
+              <div class="cast-card"><div class="portrait"><canvas data-portrait="bat" width="120" height="120"></canvas></div><b>Мышь</b><span>проказник</span></div>
+              <div class="cast-card"><div class="portrait"><canvas data-portrait="snowman" width="120" height="120"></canvas></div><b>Снеговик</b><span>проказник</span></div>
+            </div>
+
+            <div class="difficulty-block">
+              <div class="difficulty-head"><span>Сложность</span><small>размер карты</small></div>
+              <div class="difficulty" role="radiogroup" aria-label="Сложность игры">
+                <button class="diff-btn" type="button" data-difficulty="easy" role="radio" aria-checked="false">
+                  <b>Лёгкий</b><span>19 × 21</span>
+                </button>
+                <button class="diff-btn" type="button" data-difficulty="medium" role="radio" aria-checked="false">
+                  <b>Средний</b><span>23 × 27</span>
+                </button>
+                <button class="diff-btn active" type="button" data-difficulty="hard" role="radio" aria-checked="true">
+                  <b>Сложный</b><span>28 × 31</span>
+                </button>
+              </div>
+            </div>
+
+            <ul class="rules">
+              <li><i class="dot gold"></i>Собери все капли мёда в лабиринте.</li>
+              <li><i class="dot jar"></i>Золотая банка мёда пугает проказников — ешь их, пока они фиолетовые!</li>
+              <li><i class="dot heart"></i>Без спокойного режима проказники могут поймать Баарена — береги жизни!</li>
+              <li><i class="dot purple"></i>Бонусный горшочек появляется в центре лабиринта.</li>
+            </ul>
+
+            <label class="toggle-row">
+              <input type="checkbox" data-safe-mode>
+              <span class="switch" aria-hidden="true"></span>
+              <span class="switch-text">
+                <b>Спокойный режим</b>
+                <small>Проказники гонятся за Баареном, но не могут его поймать</small>
+              </span>
+            </label>
+
+            <button class="btn primary" id="startBtn" type="button">Играть</button>
+            <p class="hint">Стрелки / WASD · свайп на телефоне · <b>P</b> — пауза · <b>M</b> — звук</p>
+            <p class="disclaimer">Неофициальная фанатская игра. Super Bear Adventure и её персонажи принадлежат Earthkwak Games.</p>
+          </section>
+
+          <section class="panel panel-pause" id="panelPause" hidden>
+            <p class="eyebrow">Передышка</p>
+            <h2>Пауза</h2>
+            <p class="lead">Баарен присел на пенёк. Мёд никуда не убежит.</p>
+
+            <label class="toggle-row compact">
+              <input type="checkbox" data-safe-mode>
+              <span class="switch" aria-hidden="true"></span>
+              <span class="switch-text">
+                <b>Спокойный режим</b>
+                <small>Проказники не могут поймать Баарена</small>
+              </span>
+            </label>
+
+            <div class="btn-row">
+              <button class="btn primary" id="resumeBtn" type="button">Продолжить</button>
+              <button class="btn ghost" id="restartBtn" type="button">Начать заново</button>
+            </div>
+            <p class="hint">Нажми <b>P</b>, чтобы вернуться в игру</p>
+          </section>
+
+          <section class="panel panel-over" id="panelOver" hidden>
+            <p class="eyebrow">Ой-ой</p>
+            <h2>Баарен<br><span>попался!</span></h2>
+            <p class="lead" id="overText">Проказники оказались быстрее. Но мёд всё ещё ждёт!</p>
+            <div class="final-score">
+              <div><span>Счёт</span><b id="finalScore">0</b></div>
+              <div><span>Рекорд</span><b id="finalHigh">0</b></div>
+              <div><span>Уровень</span><b id="finalLevel">1</b></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" id="againBtn" type="button">Играть снова</button>
+              <button class="btn ghost" id="menuBtn" type="button">Сменить сложность</button>
+            </div>
+            <p class="hint">Или нажми <b>Enter</b></p>
+          </section>
+        </div>
+      </div>
+
+      <div class="touch-controls" id="touchControls" aria-label="Сенсорное управление">
+        <button type="button" class="dpad up" data-dir="up" aria-label="Вверх"><span></span></button>
+        <button type="button" class="dpad left" data-dir="left" aria-label="Влево"><span></span></button>
+        <button type="button" class="dpad down" data-dir="down" aria-label="Вниз"><span></span></button>
+        <button type="button" class="dpad right" data-dir="right" aria-label="Вправо"><span></span></button>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>Сделано с любовью к Super Bear Adventure · Earthkwak Games</p>
+      <p class="footer-small">Вперёд за мёдом, Баарен!</p>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
