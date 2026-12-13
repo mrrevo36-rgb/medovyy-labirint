@@ -9,9 +9,28 @@
 
   var PLAYERS = [
     { id: 'mama',   label: 'Мама',  emoji: '👩' },
-    { id: 'para',   label: 'Папа',  emoji: '👨' },
+    { id: 'papa',   label: 'Папа',  emoji: '👨' },
     { id: 'arisha', label: 'Ариша', emoji: '👧' }
   ];
+
+  // Раньше Папа назывался «Пара» (id 'para') — переносим его монеты
+  // и рекорды на новый id, чтобы ничего не потерялось.
+  (function migrateParaToPapa() {
+    try {
+      var raw = localStorage.getItem(LS_PLAYERS);
+      if (raw) {
+        var all = JSON.parse(raw);
+        if (all && all.para) {
+          if (!all.papa) all.papa = all.para;
+          delete all.para;
+          localStorage.setItem(LS_PLAYERS, JSON.stringify(all));
+        }
+      }
+      if (localStorage.getItem(LS_CURRENT) === 'para') {
+        localStorage.setItem(LS_CURRENT, 'papa');
+      }
+    } catch (e) {}
+  })();
 
   // Экономика: сколько монет даётся за что
   var ECONOMY = {

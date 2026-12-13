@@ -190,6 +190,7 @@ const el = {
   menuBtn: $('menuBtn'),
   hubBtn: $('hubBtn'),
   restartBtn: $('restartBtn'),
+  pauseBtn: $('pauseBtn'),
   soundBtn: $('soundBtn'),
   scoreCount: $('scoreCount'),
   levelCount: $('levelCount'),
@@ -753,6 +754,7 @@ el.boardBackBtn.addEventListener('click', hideLeaderboard);
 el.saveScoreBtn.addEventListener('click', submitScore);
 
 el.restartBtn.addEventListener('click', restartGame);
+if (el.pauseBtn) el.pauseBtn.addEventListener('click', togglePause);
 el.soundBtn.addEventListener('click', toggleMute);
 
 window.addEventListener('resize', () => {

@@ -181,6 +181,8 @@ let started = false;
 let finished = false;
 let startStamp = 0;
 let timerInterval = null;
+let paused = false;
+let pausedAt = 0;
 
 function saveDifficulty() {
   try {
@@ -222,7 +224,11 @@ const el = {
   boardSubmit: $('boardSubmit'),
   nickname: $('nickname'),
   saveScoreBtn: $('saveScoreBtn'),
-  boardStatus: $('boardStatus')
+  boardStatus: $('boardStatus'),
+  pauseBtn: $('pauseBtn'),
+  resumeBtn: $('resumeBtn'),
+  pauseRestartBtn: $('pauseRestartBtn'),
+  panelPause: $('panelPause')
 };
 
 /* ---------- Рекорды ---------- */
@@ -254,6 +260,10 @@ function elapsedSeconds() {
 
 function startTimer() {
   startStamp = Date.now();
+  runTimer();
+}
+
+function runTimer() {
   timerInterval = setInterval(() => {
     el.timeCount.textContent = formatTime(elapsedSeconds());
   }, 500);
@@ -263,6 +273,25 @@ function stopTimer() {
   if (timerInterval) {
     clearInterval(timerInterval);
     timerInterval = null;
+  }
+}
+
+/* ---------- Пауза: таймер стоит, карточки скрыты оверлеем ---------- */
+
+function togglePause() {
+  if (!started || finished) return;
+  if (!paused) {
+    paused = true;
+    pausedAt = Date.now();
+    stopTimer();
+    showOverlay('pause');
+  } else {
+    paused = false;
+    // сдвигаем старт так, чтобы время паузы не засчитывалось
+    startStamp += Date.now() - pausedAt;
+    el.timeCount.textContent = formatTime(elapsedSeconds());
+    runTimer();
+    hideOverlay();
   }
 }
 
@@ -316,6 +345,7 @@ function renderBoard() {
 /* ---------- Игровой цикл ---------- */
 
 function newGame() {
+  paused = false;
   stopTimer();
   deck = buildDeck();
   firstCard = null;
@@ -335,6 +365,7 @@ function showOverlay(panel) {
   el.panelStart.hidden = panel !== 'start';
   el.panelWin.hidden = panel !== 'win';
   el.panelBoard.hidden = panel !== 'board';
+  if (el.panelPause) el.panelPause.hidden = panel !== 'pause';
   el.overlay.classList.add('show');
 }
 
@@ -343,6 +374,7 @@ function hideOverlay() {
 }
 
 function onCardClick(event) {
+  if (paused) return;
   const cell = event.target.closest('.mem-card');
   if (!cell || lockBoard || finished) return;
   if (cell.classList.contains('flipped') || cell.classList.contains('matched')) return;
@@ -625,10 +657,24 @@ el.restartBtn.addEventListener('click', () => {
 
 el.soundBtn.addEventListener('click', toggleMute);
 
+if (el.pauseBtn) el.pauseBtn.addEventListener('click', togglePause);
+if (el.resumeBtn) el.resumeBtn.addEventListener('click', togglePause);
+if (el.pauseRestartBtn) el.pauseRestartBtn.addEventListener('click', () => {
+  newGame();
+  hideOverlay();
+});
+
+document.addEventListener('visibilitychange', () => {
+  // свернули приложение — сама ставим паузу, время не бежит
+  if (document.hidden && started && !finished && !paused) togglePause();
+});
+
 document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (key === 'm') {
     toggleMute();
+  } else if (key === 'p') {
+    togglePause();
   } else if (key === 'r') {
     newGame();
     hideOverlay();
