@@ -10,14 +10,18 @@
 }
 
 .news-footer p { color: rgba(232, 195, 154, 0.55); font-size: 13px; }
+.news-footer { padding-bottom: calc(9px + env(safe-area-inset-bottom)); }
 
-/* Кнопка «Следующая» под лентой: работает даже если свайп не срабатывает */
+/* Кнопка «Следующая»: плавает над низом ленты — большая зона под палец,
+   но не у самой кромки экрана, удобно одной рукой */
 .feed-nav {
-  width: 100%;
-  max-width: 640px;
+  position: absolute;
+  left: 0; right: 0;
+  bottom: calc(54px + env(safe-area-inset-bottom));
+  z-index: 5;
   display: flex;
   justify-content: center;
-  padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+  pointer-events: none; /* клик только по самой кнопке, лента под ней живая */
 }
 .feed-nav button {
   font: inherit;
@@ -25,13 +29,15 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   color: #061711;
-  background: linear-gradient(160deg, #D9A968, #B07C46);
-  border: none;
+  background: linear-gradient(160deg, rgba(217, 169, 104, 0.94), rgba(176, 124, 70, 0.94));
+  border: 1px solid rgba(253, 246, 234, 0.25);
   border-radius: 999px;
-  padding: 14px 42px;
-  min-width: 58%;
+  padding: 14px 40px;
+  min-width: 56%;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(176, 124, 70, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  pointer-events: auto;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(6px);
   touch-action: manipulation;
 }
 .feed-nav button:active { transform: scale(0.96); }
@@ -57,8 +63,8 @@
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 4px 0 16px;
+  gap: 12px;
+  padding: 6px 12px 16px;
 }
 
 .feed-status {
@@ -72,13 +78,17 @@
 }
 
 .news-card {
-  min-height: 62vh;
-  min-height: 62dvh;
+  /* карточка во весь экран ленты: соседей видно только в момент прокрутки,
+     фокус всегда на одной новости */
+  flex: 0 0 auto;
+  height: 100%;
+  min-height: 480px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   gap: 10px;
-  padding: 20px;
+  /* снизу запас, чтобы текст не уходил под плавающую кнопку «Следующая» */
+  padding: 20px 20px calc(118px + env(safe-area-inset-bottom));
   border-radius: 22px;
   background: linear-gradient(160deg, rgba(232, 195, 154, 0.10), rgba(232, 195, 154, 0.03));
   border: 1px solid rgba(232, 195, 154, 0.16);
@@ -315,8 +325,8 @@
 .reader-nav button#readerLike { font-size: 18px; line-height: 1; }
 
 @media (min-width: 700px) {
-  .feed { padding: 10px 0 24px; }
-  .news-card { min-height: 52vh; min-height: 52dvh; max-width: 640px; width: 100%; margin: 0 auto; }
+  .feed { padding: 10px 12px 24px; }
+  .news-card { max-width: 640px; width: 100%; margin: 0 auto; }
 }
 
 /* Стрелки на десктопе: переход к следующей/предыдущей статье */

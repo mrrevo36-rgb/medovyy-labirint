@@ -670,7 +670,7 @@
       let info = okSources.length ? 'Источники: ' + okSources.join(' · ') + ' · ' : '';
       info += orderedItems.length + ' новых';
       if (hiddenRead > 0) info += ' · прочитано и скрыто: ' + hiddenRead;
-      info += ' · скролл v5';
+      info += ' · скролл v6';
       if (feedUpdated) {
         const age = Math.round((Date.now() - feedUpdated.getTime()) / 60000);
         if (age >= 1) info += ' · сборка ' + (age < 60 ? age + ' мин назад' : Math.round(age / 60) + ' ч назад');
