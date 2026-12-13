@@ -17,6 +17,27 @@
   const LS_CACHE = 'news-cache-v1';
   const LS_WEIGHTS = 'news-weights-v1';
   const LS_FAVS = 'news-favs-v1';
+  const LS_READ = 'news-read-v1';
+
+  // --- Прочитанное: открытые статьи не показываем повторно ---
+  function loadRead() {
+    try { return JSON.parse(localStorage.getItem(LS_READ)) || {}; }
+    catch { return {}; }
+  }
+  function isRead(link) { return !!loadRead()[link]; }
+  function markRead(link) {
+    if (!link) return;
+    const read = loadRead();
+    if (read[link]) return;
+    read[link] = Date.now();
+    // храним максимум 400 отметок, самые старые выкидываем
+    const keys = Object.keys(read);
+    if (keys.length > 400) {
+      keys.sort((a, b) => read[a] - read[b]).slice(0, keys.length - 400)
+        .forEach(k => delete read[k]);
+    }
+    try { localStorage.setItem(LS_READ, JSON.stringify(read)); } catch {}
+  }
 
   const feed = document.getElementById('feed');
   const feedStatus = document.getElementById('feedStatus');
@@ -387,6 +408,7 @@
     let idx = orderedItems.indexOf(item);
     // статья из избранного могла уже улететь из свежей сборки — показываем всё равно
     if (idx === -1) { orderedItems.push(item); idx = orderedItems.length - 1; }
+    markRead(item.link);
     const wasHidden = reader.hidden;
     showReaderAt(idx);
     if (fromModal) {
@@ -495,7 +517,10 @@
       return;
     }
 
-    orderedItems = buildFeed(all);
+    // прочитанное не показываем повторно — только незнакомые статьи
+    const readMap = loadRead();
+    orderedItems = buildFeed(all.filter(i => !readMap[i.link]));
+    const hiddenRead = all.length - orderedItems.length;
     // --- Бесконечная лента: карточки добавляются порциями у края экрана ---
     const BATCH = 12;
     let rendered = 0;
@@ -526,7 +551,8 @@
       if (!endMarker) { endMarker = el('div', 'feed-end', 'Пока всё прочитал — новые новости подтянутся сами…'); feed.insertBefore(endMarker, sentinel); }
       const fresh = await fetchStaticJson();
       const known = new Set(orderedItems.map(i => i.link));
-      const added = buildFeed(fresh.filter(i => !known.has(i.link)));
+      const readMap = loadRead();
+      const added = buildFeed(fresh.filter(i => !known.has(i.link) && !readMap[i.link]));
       if (added.length) {
         orderedItems.push(...added);
         if (endMarker) { endMarker.remove(); endMarker = null; }
@@ -549,7 +575,9 @@
 
     function updateInfo() {
       const okSources = [...new Set(orderedItems.map(i => i.sourceName))];
-      let info = 'Источники: ' + okSources.join(' · ') + ' · ' + orderedItems.length + ' новостей';
+      let info = okSources.length ? 'Источники: ' + okSources.join(' · ') + ' · ' : '';
+      info += orderedItems.length + ' новых';
+      if (hiddenRead > 0) info += ' · прочитано и скрыто: ' + hiddenRead;
       if (updated) {
         const age = Math.round((Date.now() - updated.getTime()) / 60000);
         if (age >= 1) info += ' · сборка ' + (age < 60 ? age + ' мин назад' : Math.round(age / 60) + ' ч назад');
