@@ -1,7 +1,7 @@
 /* Сервис-воркер «Медовой поляны»: офлайн-кэш оболочки приложения.
    Кэшируются только same-origin GET-запросы; внешние (API лидерборда)
    и живой news.json идут напрямую. */
-const CACHE = 'medovyy-pola-v11';
+const CACHE = 'medovyy-pola-v12';
 
 const SHELL = [
   './',
@@ -19,6 +19,7 @@ const SHELL = [
   './catcher.js',
   './news.js',
   './news.css',
+  './players.js',
   './news.json',
   './manifest.webmanifest',
   './icons/icon-192.png',

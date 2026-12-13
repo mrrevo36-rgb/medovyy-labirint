@@ -20,6 +20,7 @@
           <p>Сделали <span>Папа и Ариша</span> · фан-игры</p>
         </div>
       </div>
+      <button class="player-chip" id="playerChip" type="button" hidden title="Сменить игрока"></button>
     </header>
 
     <main class="game-area hub-area">
@@ -66,6 +67,7 @@
     </footer>
   </div>
 
+  <script src="players.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       addEventListener('load', () => {
@@ -78,6 +80,20 @@
         });
       });
     }
+
+    // Плашка игрока с монетами в шапке
+    const chip = document.getElementById('playerChip');
+    function renderChip() {
+      const cur = SBA.currentPlayer();
+      if (!cur) { chip.hidden = true; return; }
+      chip.hidden = false;
+      chip.innerHTML = '<span class="chip-emoji">' + cur.emoji + '</span> ' +
+        cur.label + ' · <span class="chip-coins">🪙 ' + cur.coins + '</span>';
+    }
+    // при каждом входе спрашиваем, кто играет
+    SBA.requirePlayer(renderChip, { force: true });
+    chip.addEventListener('click', () => SBA.requirePlayer(renderChip, { force: true }));
+    document.addEventListener('sba:coins', renderChip);
   </script>
 </body>
 </html>

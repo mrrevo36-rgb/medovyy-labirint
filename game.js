@@ -445,6 +445,7 @@ const el = {
   score: document.getElementById('score'),
   highScore: document.getElementById('highScore'),
   level: document.getElementById('level'),
+  coins: document.getElementById('coins'),
   lives: document.getElementById('lives'),
   honeyBar: document.getElementById('honeyBar'),
   honeyPct: document.getElementById('honeyPct'),
@@ -454,6 +455,7 @@ const el = {
   finalScore: document.getElementById('finalScore'),
   finalHigh: document.getElementById('finalHigh'),
   finalLevel: document.getElementById('finalLevel'),
+  finalCoins: document.getElementById('finalCoins'),
   overText: document.getElementById('overText'),
   panelBoard: document.getElementById('panelBoard'),
   boardList: document.getElementById('boardList'),
@@ -730,6 +732,9 @@ let score = 0;
 let highScore = loadNumber('sba-pacman-highscore', 0);
 let lives = 3;
 let level = 1;
+// монеты: заработано за текущую игру; рекорд очков на старте игры
+let coinsEarned = 0;
+let sessionHigh = 0;
 let themeIndex = 0;
 let safeMode = loadNumber('sba-pacman-safe', 1) === 1;
 let nextExtraLife = 10000;
@@ -1017,6 +1022,7 @@ function updateHUD() {
   el.score.textContent = formatNumber(score);
   el.highScore.textContent = formatNumber(Math.max(score, highScore));
   el.level.textContent = String(level);
+  if (el.coins) el.coins.textContent = formatNumber(window.SBA ? SBA.coins() : 0);
 
   const collected = totalPellets - pelletsLeft;
   const pct = totalPellets ? Math.round((collected / totalPellets) * 100) : 0;
@@ -1418,6 +1424,15 @@ function completeLevel() {
   const bonus = 300 + level * 100;
   addScore(bonus);
   saveNumber(highScoreKey(), highScore);
+  // монетки за пройденный уровень — копятся игроку между сессиями
+  if (window.SBA) {
+    const gain = SBA.awardLevel(level);
+    if (gain > 0) {
+      coinsEarned += gain;
+      addFloater(W / 2, H * 0.62, '+' + gain + ' 🪙', '#ffd166');
+      spawnParticles(W / 2, H * 0.62, '#ffd166', 14, { speed: 130, size: 2.6, life: 0.9, gravity: 30 });
+    }
+  }
   sfx.levelClear();
   addFloater(W / 2, H * 0.46, '+' + formatNumber(bonus), '#ffe28a');
   spawnParticles(W / 2, H * 0.53, '#ffd166', 40, { speed: 190, size: 3.4, life: 1.2, gravity: 20 });
@@ -1427,11 +1442,20 @@ function completeLevel() {
 function gameOver() {
   state = 'gameover';
   saveNumber(highScoreKey(), highScore);
+  // фиксируем результат игрока: игры, рекорд, бонусные монетки за рекорд
+  if (window.SBA) {
+    const res = SBA.finishGame(score, level);
+    if (res.added > 0) coinsEarned += res.added;
+  }
   el.finalScore.textContent = formatNumber(score);
   el.finalHigh.textContent = formatNumber(highScore);
   el.finalLevel.textContent = String(level);
+  if (el.finalCoins) el.finalCoins.textContent = '🪙 ' + formatNumber(coinsEarned);
+  const who = window.SBA && SBA.currentPlayer() ? SBA.currentPlayer().label : null;
   el.overText.textContent = score > 0
-    ? `Баарен собрал ${formatNumber(score)} очков и добрался до уровня ${level}. Папа и Ариша гордятся!`
+    ? (who
+      ? `${who}: Баарен собрал ${formatNumber(score)} очков и добрался до уровня ${level}. Папа и Ариша гордятся!`
+      : `Баарен собрал ${formatNumber(score)} очков и добрался до уровня ${level}. Папа и Ариша гордятся!`)
     : 'Проказники оказались быстрее. Но Папа и Ариша верят в тебя — мёд всё ещё ждёт!';
   showOverlay('over');
   resetBoardSubmit();
@@ -1443,6 +1467,8 @@ function startGame() {
   score = 0;
   lives = difficulty.lives;
   level = 1;
+  coinsEarned = 0;
+  sessionHigh = highScore;
   nextExtraLife = 10000;
   lastLivesRendered = -1;
   stateBoardOpen = false;
@@ -1732,6 +1758,13 @@ function bindInput() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state === 'playing') togglePause();
   });
+
+  // Игрок: спрашиваем, если ещё не выбран; монеты в HUD обновляем сами
+  if (window.SBA) {
+    SBA.requirePlayer(() => updateHUD());
+    document.addEventListener('sba:player', () => updateHUD());
+    document.addEventListener('sba:coins', () => updateHUD());
+  }
 }
 
 /* =====================================================================

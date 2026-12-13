@@ -34,6 +34,10 @@
             <span class="stat-label">Уровень</span>
             <strong id="level">1</strong>
           </div>
+          <div class="stat">
+            <span class="stat-label">Монеты</span>
+            <strong id="coins">0</strong>
+          </div>
           <div class="stat lives-stat">
             <span class="stat-label">Жизни</span>
             <div id="lives" class="lives" aria-label="Осталось жизней"></div>
@@ -146,6 +150,7 @@
               <div><span>Счёт</span><b id="finalScore">0</b></div>
               <div><span>Рекорд</span><b id="finalHigh">0</b></div>
               <div><span>Уровень</span><b id="finalLevel">1</b></div>
+              <div><span>Монеты за игру</span><b id="finalCoins">🪙 0</b></div>
             </div>
 
             <div class="board-submit" id="boardSubmit" hidden>
@@ -193,6 +198,7 @@
     </footer>
   </div>
 
+  <script src="players.js"></script>
   <script src="game.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

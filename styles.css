@@ -839,7 +839,7 @@ a.icon-btn svg {
 
 .final-score {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
   gap: 7px;
   margin: 18px 0;
 }
@@ -1282,4 +1282,74 @@ a.icon-btn svg {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/* ---------- Игроки: выбор при входе, монеты ---------- */
+
+.player-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 14px;
+  color: #fff3cf;
+  background: linear-gradient(180deg, rgba(16, 48, 36, 0.85), rgba(7, 25, 19, 0.9));
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.player-chip:active { transform: scale(0.97); }
+.player-chip .chip-emoji { font-size: 18px; line-height: 1; }
+.player-chip .chip-coins { color: var(--gold); font-variant-numeric: tabular-nums; }
+
+.panel-players { text-align: center; }
+
+.player-list {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 14px;
+}
+
+.player-btn {
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  grid-template-areas:
+    "emoji name"
+    "emoji stats";
+  column-gap: 14px;
+  align-items: center;
+  text-align: left;
+  font: inherit;
+  padding: 12px 16px;
+  border-radius: 16px;
+  color: #fff3cf;
+  background: linear-gradient(180deg, rgba(16, 48, 36, 0.85), rgba(7, 25, 19, 0.9));
+  border: 1px solid rgba(255, 209, 102, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.player-btn:hover { border-color: rgba(255, 209, 102, 0.6); }
+.player-btn:active { transform: scale(0.98); }
+
+.player-btn .player-emoji {
+  grid-area: emoji;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 35% 28%, rgba(255, 209, 102, 0.22), rgba(0, 0, 0, 0.28) 75%);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+}
+.player-btn b { grid-area: name; font-size: 17px; color: #ffefc1; }
+.player-btn small {
+  grid-area: stats;
+  margin-top: 3px;
+  font-size: 12px;
+  color: rgba(255, 243, 207, 0.62);
+  font-variant-numeric: tabular-nums;
 }
