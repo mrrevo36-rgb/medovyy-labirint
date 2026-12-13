@@ -11,6 +11,43 @@
 
 .news-footer p { color: rgba(232, 195, 154, 0.55); font-size: 13px; }
 
+/* Кнопка «Следующая» под лентой: работает даже если свайп не срабатывает */
+.feed-nav {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  justify-content: center;
+  padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+}
+.feed-nav button {
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #061711;
+  background: linear-gradient(160deg, #D9A968, #B07C46);
+  border: none;
+  border-radius: 999px;
+  padding: 14px 42px;
+  min-width: 58%;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(176, 124, 70, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  touch-action: manipulation;
+}
+.feed-nav button:active { transform: scale(0.96); }
+.feed-nav .arr {
+  display: inline-block;
+  margin-right: 6px;
+  animation: feed-arr-bounce 1.6s ease-in-out infinite;
+}
+@keyframes feed-arr-bounce {
+  0%, 100% { transform: translateY(-1px); }
+  50% { transform: translateY(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feed-nav .arr { animation: none; }
+}
+
 .feed {
   width: 100%;
   flex: 1 1 auto;

@@ -17,7 +17,7 @@
         <div class="brand-badge hub-badge" aria-hidden="true">📰</div>
         <div class="brand-text">
           <h1>Лента новостей</h1>
-          <p><span>Технологии и наука</span> · свайп вверх — дальше</p>        </div>
+          <p><span>Технологии и наука</span> · кнопка внизу — следующая новость</p>        </div>
       </div>
       <div class="topbar-actions">
         <button class="fav-btn" id="refreshBtn" title="Обновить ленту">⟳</button>
@@ -28,6 +28,13 @@
     <main class="feed" id="feed" aria-label="Лента новостей">
       <div class="feed-status" id="feedStatus">Собираю свежие новости…</div>
     </main>
+
+    <!-- Кнопка «Следующая»: листает к следующей новости, всегда под пальцем -->
+    <div class="feed-nav">
+      <button id="nextCardBtn" type="button" title="Следующая новость">
+        <span class="arr">↓</span> Следующая
+      </button>
+    </div>
 
     <footer class="footer news-footer">
       <p id="feedInfo">Источники: Хабр · 3DNews · iXBT</p>

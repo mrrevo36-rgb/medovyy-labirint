@@ -623,6 +623,39 @@
       snapTimer = setTimeout(snapToCard, 150);
     }, { passive: true });
 
+    // --- Кнопка «Следующая»: листает к следующей карточке без свайпа ---
+    document.getElementById('nextCardBtn').addEventListener('click', () => {
+      const pickCurrent = () => {
+        const cards = [...feed.querySelectorAll('.news-card')];
+        if (!cards.length) return -1;
+        const feedRect = feed.getBoundingClientRect();
+        const mid = feedRect.top + feed.clientHeight / 2;
+        let cur = 0, bestDist = Infinity;
+        cards.forEach((c, i) => {
+          const r = c.getBoundingClientRect();
+          const d = Math.abs((r.top + r.bottom) / 2 - mid);
+          if (d < bestDist) { bestDist = d; cur = i; }
+        });
+        return cur;
+      };
+      const goTo = (index) => {
+        const cards = [...feed.querySelectorAll('.news-card')];
+        const next = cards[index];
+        if (!next) return false;
+        const feedRect = feed.getBoundingClientRect();
+        const r = next.getBoundingClientRect();
+        feed.scrollTo({ top: Math.max(feed.scrollTop + r.top - feedRect.top - 6, 0), behavior: 'smooth' });
+        return true;
+      };
+      const cur = pickCurrent();
+      if (goTo(cur + 1)) return;
+      // карточки кончились — докладываем порцию или тянем свежую сборку,
+      // затем коротко ждём отрисовку и пробуем ещё раз
+      if (rendered < orderedItems.length) renderMore(BATCH);
+      else refreshAtEnd();
+      requestAnimationFrame(() => requestAnimationFrame(() => goTo(pickCurrent() + 1)));
+    });
+
     renderMore(BATCH);
     // если после первой порции лента не заполняет экран (высокий телефон) —
     // докладываем ещё, чтобы не было пустого пространства под первой карточкой
