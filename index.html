@@ -68,7 +68,15 @@
 
   <script>
     if ('serviceWorker' in navigator) {
-      addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+      addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+        // новый сервис-воркер активировался — перезагрузка, чтобы страница
+        // сразу получила свежий код (защита от застревания на старом кэше)
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!reloaded) { reloaded = true; location.reload(); }
+        });
+      });
     }
   </script>
 </body>

@@ -231,7 +231,8 @@
   }
 
   function chunkText(text) {
-    const sentences = text.split(/(?<=[.!?…])\s+/);
+    // без lookbehind: Safari до 16.4 не парсит такие регэкспы целиком
+    const sentences = text.match(/[^.!?…]+[.!?…]*/g) || [text];
     const paras = [];
     let buf = '';
     for (const s of sentences) {
@@ -261,6 +262,7 @@
 
   // --- Запуск ---
   (async function main() {
+    try {
     feedStatus.textContent = 'Собираю свежие новости…';
 
     // 1) статичный news.json — быстро и без CORS
@@ -297,5 +299,11 @@
       if (age >= 1) info += ' · сборка ' + (age < 60 ? age + ' мин назад' : Math.round(age / 60) + ' ч назад');
     }
     feedInfo.textContent = info;
+    } catch (e) {
+      // любая ошибка видна на странице — не молчаливая пустая лента
+      const msg = 'Ошибка ленты: ' + (e && e.message ? e.message : e);
+      if (feedStatus.isConnected) feedStatus.textContent = msg;
+      else feed.append(el('div', 'feed-status', msg));
+    }
   })();
 })();
