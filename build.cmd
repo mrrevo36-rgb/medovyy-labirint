@@ -19,4 +19,9 @@ copy /y "%~dp0game.js" "%OUT%\" >nul
 copy /y "%~dp0memory.js" "%OUT%\" >nul
 copy /y "%~dp0catcher.js" "%OUT%\" >nul
 copy /y "%~dp0metrics.js" "%OUT%\" >nul
+copy /y "%~dp0manifest.webmanifest" "%OUT%\" >nul
+copy /y "%~dp0sw.js" "%OUT%\" >nul
+mkdir "%OUT%\icons" 2>nul
+copy /y "%~dp0icons\icon-192.png" "%OUT%\icons\" >nul
+copy /y "%~dp0icons\icon-512.png" "%OUT%\icons\" >nul
 endlocal

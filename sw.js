@@ -1,0 +1,63 @@
+/* Сервис-воркер «Медовой поляны»: офлайн-кэш оболочки приложения.
+   Кэшируются только same-origin GET-запросы; внешние (гист метрик,
+   API лидерборда) идут напрямую. */
+const CACHE = 'medovyy-pola-v1';
+
+const SHELL = [
+  './',
+  './index.html',
+  './pacman.html',
+  './memory.html',
+  './catcher.html',
+  './metrics.html',
+  './styles.css',
+  './hub.css',
+  './memory.css',
+  './catcher.css',
+  './metrics.css',
+  './game.js',
+  './memory.js',
+  './catcher.js',
+  './metrics.js',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  // интересует только обычные same-origin GET
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  // живые данные (метрики ПК) — всегда напрямую, не кэшируем
+  if (url.pathname.includes('/api/')) return;
+
+  event.respondWith(
+    caches.match(req, { ignoreSearch: req.url.includes('.html') }).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        // складываем в кэш удачные ответы оболочки
+        if (res && res.ok && url.protocol === 'https:') {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match('./index.html'));
+    })
+  );
+});

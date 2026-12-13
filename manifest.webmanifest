@@ -1,0 +1,26 @@
+{
+  "name": "Супер Медведь · Игровая поляна",
+  "short_name": "Медведь",
+  "description": "Фан-игры Папы и Ариши: Медовый лабиринт, Медовая память, Ловля бананок — и метрики ПК.",
+  "lang": "ru",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#061711",
+  "theme_color": "#061711",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
