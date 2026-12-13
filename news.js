@@ -247,11 +247,35 @@
     if (!reader.hidden && e.key === 'Escape') closeReader();
   });
 
+  // --- Основной источник: статичный news.json (его собирает GitHub Actions) ---
+  async function fetchStaticJson() {
+    try {
+      const res = await fetchWithTimeout('news.json?ts=' + Date.now(), 12000);
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data.items) ? data.items : [];
+    } catch {
+      return [];
+    }
+  }
+
   // --- Запуск ---
   (async function main() {
     feedStatus.textContent = 'Собираю свежие новости…';
-    const batches = await Promise.allSettled(SOURCES.map(fetchFeed));
-    const all = batches.flatMap(b => (b.status === 'fulfilled' ? b.value : []));
+
+    // 1) статичный news.json — быстро и без CORS
+    let all = await fetchStaticJson();
+    let updated = null;
+    try {
+      const meta = all.length ? await fetch('news.json', { cache: 'no-store' }).then(r => r.json()).catch(() => null) : null;
+      if (meta && meta.updated) updated = new Date(meta.updated);
+    } catch {}
+
+    // 2) запасной путь — RSS через CORS-прокси (если news.json пуст)
+    if (!all.length) {
+      const batches = await Promise.allSettled(SOURCES.map(fetchFeed));
+      all = batches.flatMap(b => (b.status === 'fulfilled' ? b.value : []));
+    }
 
     feedStatus.remove();
     if (!all.length) {
@@ -263,6 +287,11 @@
     for (const item of ordered.slice(0, 60)) feed.append(renderCard(item));
 
     const okSources = [...new Set(all.map(i => i.sourceName))];
-    feedInfo.textContent = 'Источники: ' + okSources.join(' · ') + ' · ' + ordered.length + ' новостей';
+    let info = 'Источники: ' + okSources.join(' · ') + ' · ' + ordered.length + ' новостей';
+    if (updated) {
+      const age = Math.round((Date.now() - updated.getTime()) / 60000);
+      if (age >= 1) info += ' · сборка ' + (age < 60 ? age + ' мин назад' : Math.round(age / 60) + ' ч назад');
+    }
+    feedInfo.textContent = info;
   })();
 })();

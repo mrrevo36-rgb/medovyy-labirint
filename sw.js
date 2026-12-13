@@ -1,7 +1,7 @@
 /* Сервис-воркер «Медовой поляны»: офлайн-кэш оболочки приложения.
-   Кэшируются только same-origin GET-запросы; внешние (гист метрик,
-   API лидерборда) идут напрямую. */
-const CACHE = 'medovyy-pola-v3';
+   Кэшируются только same-origin GET-запросы; внешние (API лидерборда)
+   и живой news.json идут напрямую. */
+const CACHE = 'medovyy-pola-v4';
 
 const SHELL = [
   './',
@@ -9,19 +9,17 @@ const SHELL = [
   './pacman.html',
   './memory.html',
   './catcher.html',
-  './metrics.html',
   './news.html',
   './styles.css',
   './hub.css',
   './memory.css',
   './catcher.css',
-  './metrics.css',
   './game.js',
   './memory.js',
   './catcher.js',
-  './metrics.js',
   './news.js',
   './news.css',
+  './news.json',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
@@ -47,7 +45,19 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // живые данные (метрики ПК) — всегда напрямую, не кэшируем
+  // живые данные — всегда напрямую: news.json network-first, офлайн — из кэша
+  if (url.pathname.endsWith('/news.json')) {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
   if (url.pathname.includes('/api/')) return;
 
   event.respondWith(
