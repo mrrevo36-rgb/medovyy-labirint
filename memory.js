@@ -291,6 +291,7 @@ function togglePause() {
     startStamp += Date.now() - pausedAt;
     el.timeCount.textContent = formatTime(elapsedSeconds());
     runTimer();
+    el.panelPause.hidden = true;
     hideOverlay();
   }
 }
