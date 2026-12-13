@@ -245,7 +245,18 @@
 
   document.getElementById('readerBack').addEventListener('click', closeReader);
   addEventListener('keydown', (e) => {
-    if (!reader.hidden && e.key === 'Escape') closeReader();
+    if (!reader.hidden) {
+      if (e.key === 'Escape') closeReader();
+      return;
+    }
+    // на десктопе — переходы по ленте стрелками
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const cards = [...feed.querySelectorAll('.news-card')];
+    if (!cards.length) return;
+    const current = cards.findIndex(c => Math.abs(c.getBoundingClientRect().top - feed.getBoundingClientRect().top) < feed.clientHeight / 2);
+    const next = e.key === 'ArrowDown' ? Math.min(current + 1, cards.length - 1) : Math.max(current - 1, 0);
+    cards[next === -1 ? 0 : next].scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
   // --- Основной источник: статичный news.json (его собирает GitHub Actions) ---

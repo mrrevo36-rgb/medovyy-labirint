@@ -1,7 +1,7 @@
 /* Сервис-воркер «Медовой поляны»: офлайн-кэш оболочки приложения.
    Кэшируются только same-origin GET-запросы; внешние (API лидерборда)
    и живой news.json идут напрямую. */
-const CACHE = 'medovyy-pola-v6';
+const CACHE = 'medovyy-pola-v7';
 
 const SHELL = [
   './',
@@ -48,35 +48,14 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // живые данные — всегда напрямую: news.json network-first, офлайн — из кэша
-  if (url.pathname.endsWith('/news.json')) {
-    event.respondWith(
-      fetch(req).then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy));
-        }
-        return res;
-      }).catch(() => caches.match(req))
-    );
-    return;
-  }
   if (url.pathname.includes('/api/')) return;
 
+  // Онлайн — ВСЕГДА из сети, кэш не мешает обновлениям.
+  // Кэш (установленный при install) используется только когда сети нет.
   event.respondWith(
-    caches.match(req, { ignoreSearch: req.url.includes('.html') }).then((cached) => {
-      const isHtml = url.pathname.endsWith('.html') || url.pathname === '/';
-      // код и разметка — network-first: свежие правки доходят сразу, офлайн — кэш.
-      const networkFirst = isHtml || /\.(js|css|json|webmanifest)$/.test(url.pathname);
-      if (cached && !networkFirst) return cached;
-      return fetch(req).then((res) => {
-        // складываем в кэш удачные ответы оболочки
-        if (res && res.ok && url.protocol === 'https:') {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy));
-        }
-        return res;
-      }).catch(() => cached || caches.match('./index.html'));
-    })
+    fetch(req).catch(() =>
+      caches.match(req, { ignoreSearch: true })
+        .then((cached) => cached || caches.match('./index.html'))
+    )
   );
 });

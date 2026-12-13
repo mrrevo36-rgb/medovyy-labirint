@@ -1,22 +1,27 @@
 /* Лента новостей: вертикальные карточки со scroll-snap (свайп как в TikTok). */
 
+/* Страница ленты жёстко вписана в экран: скроллится только сама лента,
+   иначе снап не работает (листает body, а не контейнер). */
 .news-page {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
 }
+body:has(.news-page) { overflow: hidden; }
 
 .news-footer p { color: rgba(232, 195, 154, 0.55); font-size: 13px; }
 
 .feed {
+  width: 100%;
   flex: 1;
-  /* свайп-навигация: одна карточка за раз */
-  scroll-snap-type: y mandatory;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
+  min-height: 0; /* критично: без этого flex-контейнер растягивается, а не скроллится */
   display: flex;
   flex-direction: column;
   gap: 14px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  /* свайп-навигация: одна карточка за раз */
+  scroll-snap-type: y mandatory;
   padding: 4px 0 16px;
   scrollbar-width: none;
 }
@@ -158,3 +163,6 @@
   .feed { padding: 10px 0 24px; }
   .news-card { min-height: 52dvh; max-width: 640px; width: 100%; margin: 0 auto; }
 }
+
+/* Стрелки на десктопе: переход к следующей/предыдущей статье */
+.news-page.feed-focus { outline: none; }
