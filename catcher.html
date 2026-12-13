@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061711">
+  <title>Супер Медведь: Ловец мёда</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="catcher.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <a class="icon-btn home-btn" href="index.html" aria-label="В меню" title="В меню">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11v-9.5"/></svg>
+        </a>
+        <div class="brand-text">
+          <h1>Ловец мёда</h1>
+          <p>Лови бананки <span>· фан-игра</span></p>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="stats">
+          <div class="stat">
+            <span class="stat-label">Очки</span>
+            <strong id="scoreCount">0</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Уровень</span>
+            <strong id="levelCount">1</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Жизни</span>
+            <strong id="livesCount">❤❤❤</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Рекорд</span>
+            <strong id="bestCount">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="tools">
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Выключить звук" title="Звук (M)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+        </button>
+        <button id="restartBtn" class="icon-btn" type="button" aria-label="Заново" title="Заново (R)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 1 2 4.9"/><path d="M5 17v-5h5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="game-area">
+      <div class="catch-stage" id="catchStage">
+        <div class="catch-field" id="catchField" aria-label="Игровое поле"></div>
+        <div class="catch-bear" id="catchBear" aria-hidden="true">🐻</div>
+
+        <div class="overlay show" id="overlay">
+          <section class="panel panel-start" id="panelStart">
+            <p class="eyebrow">Аркада на ловкость</p>
+            <h2>Ловец<br><span>мёда</span></h2>
+            <p class="lead">Води пальцем — Баарен бегает внизу и ловит падающие бананки. Сладкое ловим, проказников уворачиваемся!</p>
+
+            <div class="difficulty-block">
+              <div class="difficulty-head"><span>Сложность</span><small>скорость падения</small></div>
+              <div class="difficulty" role="radiogroup" aria-label="Сложность">
+                <button class="diff-btn" type="button" data-difficulty="easy" role="radio" aria-checked="false">
+                  <b>Лёгкий</b><span>медленно · 5 жизней</span>
+                </button>
+                <button class="diff-btn" type="button" data-difficulty="medium" role="radio" aria-checked="false">
+                  <b>Средний</b><span>бодро · 3 жизни</span>
+                </button>
+                <button class="diff-btn active" type="button" data-difficulty="hard" role="radio" aria-checked="true">
+                  <b>Сложный</b><span>быстро · 3 жизни</span>
+                </button>
+              </div>
+            </div>
+
+            <ul class="rules">
+              <li><i class="dot gold"></i>🍯 банка — <b>+1</b> очко, ⭐ звезда — <b>+5</b>.</li>
+              <li><i class="dot jar"></i>🐻 веди пальцем по экрану (или стрелки/WASD).</li>
+              <li><i class="dot heart"></i>Поймал проказника — минус жизнь. Всего их три!</li>
+            </ul>
+
+            <button class="btn primary" id="startBtn" type="button">Играть</button>
+            <p class="hint">Палец или мышь · <b>P</b> — пауза · <b>M</b> — звук</p>
+            <p class="authors">🐻 Эту игру сделали Папа и Ариша 💛<small>совместный проект</small></p>
+            <p class="disclaimer">Неофициальная фанатская игра. Super Bear Adventure и её персонажи принадлежат Earthkwak Games.</p>
+          </section>
+
+          <section class="panel panel-over" id="panelOver" hidden>
+            <p class="eyebrow" id="overEyebrow">Игра окончена</p>
+            <h2 id="overTitle">Бананки<br><span>закончились!</span></h2>
+            <p class="lead" id="overText">Баарен наелся мёда и доволен!</p>
+            <div class="final-score">
+              <div><span>Очки</span><b id="finalScore">0</b></div>
+              <div><span>Уровень</span><b id="finalLevel">1</b></div>
+              <div><span>Рекорд</span><b id="finalBest">0</b></div>
+            </div>
+            <div class="board-submit" id="boardSubmit" hidden>
+              <label for="nickname">Как записать тебя в таблицу?</label>
+              <div class="board-submit-row">
+                <input type="text" id="nickname" maxlength="20" autocomplete="off" placeholder="Имя (необязательно)">
+                <button class="btn primary" id="saveScoreBtn" type="button">В таблицу</button>
+              </div>
+              <p class="board-status" id="boardStatus"></p>
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" id="againBtn" type="button">Играть снова</button>
+              <button class="btn ghost" id="menuBtn" type="button">Сменить сложность</button>
+              <button class="btn ghost" id="boardBtn" type="button">Таблица рекордов</button>
+              <button class="btn ghost" id="hubBtn" type="button">Другие игры</button>
+            </div>
+            <p class="hint">Или нажми <b>Enter</b></p>
+          </section>
+
+          <section class="panel panel-board" id="panelBoard" hidden>
+            <p class="eyebrow">Топ-10 · Медовые рекорды</p>
+            <h2>Таблица<br><span>чемпионов</span></h2>
+            <ol class="board-list" id="boardList"></ol>
+            <p class="board-empty" id="boardEmpty" hidden>Пока никто не попал в таблицу — стань первым!</p>
+            <p class="board-error" id="boardError" hidden>Не удалось загрузить таблицу. Попробуй позже.</p>
+            <div class="btn-row">
+              <button class="btn primary" id="boardBackBtn" type="button">В меню</button>
+            </div>
+            <p class="hint">Нажми <b>Enter</b>, чтобы вернуться</p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>Сделали Папа и Ариша · по мотивам Super Bear Adventure · Earthkwak Games</p>
+      <p class="footer-small">Урони ни одной бананки!</p>
+    </footer>
+  </div>
+
+  <script src="catcher.js"></script>
+</body>
+</html>
