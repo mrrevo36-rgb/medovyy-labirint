@@ -24,7 +24,7 @@
       <section class="panel panel-hub">
         <p class="eyebrow">Выбирай игру</p>
         <h2>Медовая<br><span>поляна</span></h2>
-        <p class="lead">Баарен и его друзья приготовили три забавы: погоню за мёдом в лабиринте, тренировку памяти и ловлю бананок.</p>
+        <p class="lead">Баарен и его друзья приготовили три забавы: погоню за мёдом в лабиринте, тренировку памяти и ловлю бананок. А дома ещё и метрики ПК под рукой.</p>
         <p class="authors">🐻 Эту игру сделали Папа и Ариша 💛<small>совместный проект</small></p>
 
         <div class="hub-games">
@@ -46,6 +46,12 @@
             <span>Води пальцем — Баарен ловит падающие бананки со звёздочками. Проказников уворачиваемся!</span>
             <em>Три скорости · рекорд по очкам</em>
           </a>
+          <a class="hub-card hub-card--metrics" id="metricsCard" href="/" hidden>
+            <div class="hub-card-icon" aria-hidden="true">📊</div>
+            <b>Метрики ПК</b>
+            <span>Живые показатели компьютера: процессор, память, видеокарта, диски и сеть. Работает, когда на ПК запущен монитор.</span>
+            <em>Домашняя сеть · обновление раз в секунду</em>
+          </a>
         </div>
 
         <p class="disclaimer">Неофициальная фанатская игра. Super Bear Adventure и её персонажи принадлежат Earthkwak Games.</p>
@@ -57,5 +63,19 @@
       <p class="footer-small">Вперёд за мёдом, Баарен!</p>
     </footer>
   </div>
+
+  <script>
+    // Карточка «Метрики ПК» видна только когда страницу раздаёт монитор на компьютере
+    (function () {
+      fetch('/api/metrics', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (m) {
+          if (m && typeof m.cpu === 'number') {
+            document.getElementById('metricsCard').hidden = false;
+          }
+        })
+        .catch(function () { /* на GitHub Pages карточка скрыта */ });
+    })();
+  </script>
 </body>
 </html>
