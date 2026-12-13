@@ -582,6 +582,47 @@
       else refreshAtEnd();
     }, { rootMargin: '800px 0px' }).observe(sentinel);
 
+    // --- «Примагничивание» карточек без CSS scroll-snap: в Chrome на Android
+    // снап на корневом скролле может блокировать прокрутку. После остановки
+    // прокрутки мягко дотягиваем до ближайшей карточки; любое касание
+    // мгновенно отменяет анимацию — палец всегда главнее. ---
+    let snapAnimating = false;
+    ['touchstart', 'pointerdown', 'wheel'].forEach((ev) =>
+      addEventListener(ev, () => { snapAnimating = false; }, { passive: true }));
+    function snapToCard() {
+      const cards = [...feed.querySelectorAll('.news-card')];
+      if (!cards.length) return;
+      const mid = window.innerHeight / 2;
+      let best = null, bestDist = Infinity;
+      for (const c of cards) {
+        const r = c.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) continue;
+        const d = Math.abs((r.top + r.bottom) / 2 - mid);
+        if (d < bestDist) { bestDist = d; best = c; }
+      }
+      // далеко от карточки — не дёргаем (например, у шапки или в конце ленты)
+      if (!best || bestDist > window.innerHeight * 0.45) return;
+      const br = best.getBoundingClientRect();
+      const target = window.scrollY + (br.top + br.bottom) / 2 - mid;
+      const start = window.scrollY, delta = target - start;
+      if (Math.abs(delta) < 4) return;
+      const t0 = performance.now(), dur = 220;
+      snapAnimating = true;
+      (function step(t) {
+        if (!snapAnimating) return;
+        const p = Math.min((t - t0) / dur, 1);
+        window.scrollTo(0, start + delta * (1 - Math.pow(1 - p, 2)));
+        if (p < 1) requestAnimationFrame(step);
+        else snapAnimating = false;
+      })(t0);
+    }
+    let snapTimer = 0;
+    addEventListener('scroll', () => {
+      if (snapAnimating) return;
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(snapToCard, 150);
+    }, { passive: true });
+
     renderMore(BATCH);
     // если после первой порции лента не заполняет экран (высокий телефон) —
     // докладываем ещё, чтобы не было пустого пространства под первой карточкой
