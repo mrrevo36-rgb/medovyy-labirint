@@ -205,7 +205,11 @@
     return card;
   }
 
-  function openReader(item) {
+  // --- Оверлей чтения + переходы между статьями ---
+  let orderedItems = [];
+  let readerIndex = -1;
+
+  function fillReader(item) {
     document.getElementById('readerSource').textContent = item.sourceName;
     document.getElementById('readerTime').textContent = ' · ' + timeAgo(item.date);
     document.getElementById('readerTitle').textContent = item.title;
@@ -219,15 +223,31 @@
     const link = document.getElementById('readerLink');
     if (item.link) { link.href = item.link; link.hidden = false; }
     else link.hidden = true;
+  }
 
+  function showReaderAt(index) {
+    if (index < 0 || index >= orderedItems.length) return;
+    readerIndex = index;
+    fillReader(orderedItems[index]);
+    document.getElementById('readerPrev').disabled = index === 0;
+    document.getElementById('readerNext').disabled = index === orderedItems.length - 1;
     reader.hidden = false;
     document.body.style.overflow = 'hidden';
     reader.scrollTop = 0;
   }
 
+  function openReader(item) {
+    showReaderAt(orderedItems.indexOf(item));
+  }
+
   function closeReader() {
     reader.hidden = true;
     document.body.style.overflow = '';
+    // возвращаемся в ленте к прочитанной карточке
+    if (readerIndex >= 0) {
+      const card = feed.querySelectorAll('.news-card')[readerIndex];
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   }
 
   function chunkText(text) {
@@ -244,9 +264,13 @@
   }
 
   document.getElementById('readerBack').addEventListener('click', closeReader);
+  document.getElementById('readerPrev').addEventListener('click', () => showReaderAt(readerIndex - 1));
+  document.getElementById('readerNext').addEventListener('click', () => showReaderAt(readerIndex + 1));
   addEventListener('keydown', (e) => {
     if (!reader.hidden) {
       if (e.key === 'Escape') closeReader();
+      else if (e.key === 'ArrowRight') showReaderAt(readerIndex + 1);
+      else if (e.key === 'ArrowLeft') showReaderAt(readerIndex - 1);
       return;
     }
     // на десктопе — переходы по ленте стрелками
@@ -300,11 +324,11 @@
       return;
     }
 
-    const ordered = buildFeed(all);
-    for (const item of ordered.slice(0, 60)) feed.append(renderCard(item));
+    orderedItems = buildFeed(all);
+    for (const item of orderedItems.slice(0, 60)) feed.append(renderCard(item));
 
     const okSources = [...new Set(all.map(i => i.sourceName))];
-    let info = 'Источники: ' + okSources.join(' · ') + ' · ' + ordered.length + ' новостей';
+    let info = 'Источники: ' + okSources.join(' · ') + ' · ' + orderedItems.length + ' новостей';
     if (updated) {
       const age = Math.round((Date.now() - updated.getTime()) / 60000);
       if (age >= 1) info += ' · сборка ' + (age < 60 ? age + ' мин назад' : Math.round(age / 60) + ' ч назад');
