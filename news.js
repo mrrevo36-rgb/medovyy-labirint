@@ -265,6 +265,7 @@
 
     // 1) статичный news.json — быстро и без CORS
     let all = await fetchStaticJson();
+    const staticOk = all.length > 0;
     let updated = null;
     try {
       const meta = all.length ? await fetch('news.json', { cache: 'no-store' }).then(r => r.json()).catch(() => null) : null;
@@ -279,7 +280,10 @@
 
     feedStatus.remove();
     if (!all.length) {
-      feed.append(el('div', 'feed-status', 'Новости не загрузились — проверь интернет и обнови страницу.'));
+      feed.append(el('div', 'feed-status',
+        'Новости не загрузились. ' +
+        (staticOk ? 'Данные пришли, но не разобрались — обнови страницу.' : 'Файл news.json недоступен, а резервные источники не ответили. ') +
+        'Проверь интернет и обнови страницу. Если не поможет — закрой приложение полностью и открой заново: обновится версия офлайн-кэша.'));
       return;
     }
 
