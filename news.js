@@ -468,6 +468,11 @@
     feed.append(sentinel);
     let endMarker = null;
 
+    // не восстанавливаем старую позицию скролла: при входе всегда показываем
+    // первую карточку — иначе снап запирает вид на ещё не отрисованной глубине
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    feed.scrollTop = 0;
+
     function renderMore(n) {
       const frag = document.createDocumentFragment();
       const end = Math.min(rendered + n, orderedItems.length);
@@ -503,6 +508,9 @@
     }, { root: feed, rootMargin: '800px 0px' }).observe(sentinel);
 
     renderMore(BATCH);
+    // если после первой порции лента не заполняет экран (высокий телефон) —
+    // докладываем ещё, чтобы не было пустого пространства под первой карточкой
+    while (rendered < orderedItems.length && feed.scrollHeight <= feed.clientHeight + 50) renderMore(BATCH);
 
     function updateInfo() {
       const okSources = [...new Set(orderedItems.map(i => i.sourceName))];
