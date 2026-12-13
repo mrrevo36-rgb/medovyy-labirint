@@ -1,13 +1,15 @@
 /* Лента новостей: вертикальные карточки со scroll-snap (свайп как в TikTok). */
 
 /* Страница ленты жёстко вписана в экран: скроллится только сама лента,
-   иначе снап не работает (листает body, а не контейнер). */
+   иначе снап не работает (листает body, а не контейнер).
+   position:fixed вместо 100dvh — старые мобильные браузеры не знают dvh,
+   и без высоты контейнер перестаёт скроллиться. */
 .news-page {
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
   min-height: 0;
   overflow: hidden;
 }
-body:has(.news-page) { overflow: hidden; }
 
 .news-footer p { color: rgba(232, 195, 154, 0.55); font-size: 13px; }
 
@@ -170,9 +172,9 @@ body:has(.news-page) { overflow: hidden; }
 }
 .reader-note { margin-top: 14px; font-size: 12.5px; color: rgba(232, 195, 154, 0.5); }
 
-/* Кнопка «Избранное» в шапке */
+/* Кнопки в шапке: обновить и избранное */
+.topbar-actions { margin-left: auto; display: flex; gap: 8px; }
 .fav-btn {
-  margin-left: auto;
   font: inherit;
   font-size: 15px;
   color: #E8C39A;

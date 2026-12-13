@@ -307,9 +307,22 @@
     return node;
   }
 
+  // --- «Прочитано» = карточку увидели на экране (больше половины) ---
+  const seenIO = ('IntersectionObserver' in window)
+    ? new IntersectionObserver((entries) => {
+        for (const en of entries) {
+          if (!en.isIntersecting) continue;
+          markRead(en.target.dataset.link);
+          seenIO.unobserve(en.target);
+        }
+      }, { root: feed, threshold: 0.55 })
+    : null;
+
   function renderCard(item) {
     const card = el('article', 'news-card panel');
     card.setAttribute('role', 'button');
+    card.dataset.link = item.link;
+    if (seenIO) seenIO.observe(card);
     if (item.img) {
       const img = el('img', 'news-card-img');
       img.loading = 'lazy';
@@ -477,14 +490,17 @@
   });
 
   // --- Основной источник: статичный news.json (его собирает GitHub Actions) ---
+  let feedUpdated = null;
+  let hiddenRead = 0;
+  let requestRefresh = null;
   async function fetchStaticJson() {
     try {
       const res = await fetchWithTimeout('news.json?ts=' + Date.now(), 12000);
-      if (!res.ok) return [];
+      if (!res.ok) return null;
       const data = await res.json();
-      return Array.isArray(data.items) ? data.items : [];
+      return Array.isArray(data.items) ? { items: data.items, updated: data.updated || null } : null;
     } catch {
-      return [];
+      return null;
     }
   }
 
@@ -494,13 +510,10 @@
     feedStatus.textContent = 'Собираю свежие новости…';
 
     // 1) статичный news.json — быстро и без CORS
-    let all = await fetchStaticJson();
-    const staticOk = all.length > 0;
-    let updated = null;
-    try {
-      const meta = all.length ? await fetch('news.json', { cache: 'no-store' }).then(r => r.json()).catch(() => null) : null;
-      if (meta && meta.updated) updated = new Date(meta.updated);
-    } catch {}
+    const data = await fetchStaticJson();
+    let all = data ? data.items : [];
+    const staticOk = !!data;
+    if (data && data.updated) feedUpdated = new Date(data.updated);
 
     // 2) запасной путь — RSS через CORS-прокси (если news.json пуст)
     if (!all.length) {
@@ -520,7 +533,7 @@
     // прочитанное не показываем повторно — только незнакомые статьи
     const readMap = loadRead();
     orderedItems = buildFeed(all.filter(i => !readMap[i.link]));
-    const hiddenRead = all.length - orderedItems.length;
+    hiddenRead = all.length - orderedItems.length;
     // --- Бесконечная лента: карточки добавляются порциями у края экрана ---
     const BATCH = 12;
     let rendered = 0;
@@ -549,7 +562,8 @@
       if (now - lastRefresh < 90 * 1000) return;
       lastRefresh = now;
       if (!endMarker) { endMarker = el('div', 'feed-end', 'Пока всё прочитал — новые новости подтянутся сами…'); feed.insertBefore(endMarker, sentinel); }
-      const fresh = await fetchStaticJson();
+      const data2 = await fetchStaticJson();
+      const fresh = data2 ? data2.items : [];
       const known = new Set(orderedItems.map(i => i.link));
       const readMap = loadRead();
       const added = buildFeed(fresh.filter(i => !known.has(i.link) && !readMap[i.link]));
@@ -578,14 +592,66 @@
       let info = okSources.length ? 'Источники: ' + okSources.join(' · ') + ' · ' : '';
       info += orderedItems.length + ' новых';
       if (hiddenRead > 0) info += ' · прочитано и скрыто: ' + hiddenRead;
-      if (updated) {
-        const age = Math.round((Date.now() - updated.getTime()) / 60000);
+      if (feedUpdated) {
+        const age = Math.round((Date.now() - feedUpdated.getTime()) / 60000);
         if (age >= 1) info += ' · сборка ' + (age < 60 ? age + ' мин назад' : Math.round(age / 60) + ' ч назад');
       }
       feedInfo.textContent = info;
     }
     updateInfo();
     refreshFavMarks();
+
+    // --- Обновление ленты: кнопка ⟳ и автообновление раз в час ---
+    const refreshBtn = document.getElementById('refreshBtn');
+    let refreshing = false;
+    async function refreshFeed(manual) {
+      if (refreshing) return;
+      refreshing = true;
+      if (manual) {
+        feedInfo.textContent = 'Обновляю ленту…';
+        refreshBtn.textContent = '…';
+      }
+      try {
+        const data3 = await fetchStaticJson();
+        if (!data3 || !data3.items.length) throw new Error('нет данных');
+        feedUpdated = data3.updated ? new Date(data3.updated) : feedUpdated;
+        orderedItems = buildFeed(data3.items.filter(i => !loadRead()[i.link]));
+        hiddenRead = data3.items.length - orderedItems.length;
+        if (endMarker) { endMarker.remove(); endMarker = null; }
+        feed.textContent = '';
+        feed.append(sentinel);
+        rendered = 0;
+        feed.scrollTop = 0;
+        renderMore(BATCH);
+        while (rendered < orderedItems.length && feed.scrollHeight <= feed.clientHeight + 50) renderMore(BATCH);
+        updateInfo();
+        refreshFavMarks();
+      } catch {
+        if (manual) {
+          feedInfo.textContent = 'Не удалось обновить — проверь интернет и попробуй ещё раз';
+          setTimeout(updateInfo, 3000);
+        }
+      } finally {
+        refreshing = false;
+        refreshBtn.textContent = '⟳';
+      }
+    }
+    requestRefresh = () => refreshFeed(true);
+    refreshBtn.addEventListener('click', () => refreshFeed(true));
+
+    // раз в час — сама; если приложение свёрнуто или читают статью,
+    // обновление переносится на момент возврата
+    let pendingRefresh = false;
+    setInterval(() => {
+      if (document.hidden || !reader.hidden) { pendingRefresh = true; return; }
+      refreshFeed(false);
+    }, 60 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && pendingRefresh && reader.hidden) {
+        pendingRefresh = false;
+        refreshFeed(false);
+      }
+    });
     } catch (e) {
       // любая ошибка видна на странице — не молчаливая пустая лента
       const msg = 'Ошибка ленты: ' + (e && e.message ? e.message : e);
