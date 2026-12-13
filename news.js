@@ -16,6 +16,7 @@
   const CACHE_TTL = 20 * 60 * 1000;   // кэш ленты на 20 минут
   const LS_CACHE = 'news-cache-v1';
   const LS_WEIGHTS = 'news-weights-v1';
+  const LS_FAVS = 'news-favs-v1';
 
   const feed = document.getElementById('feed');
   const feedStatus = document.getElementById('feedStatus');
@@ -32,6 +33,105 @@
     w[sourceId] = Math.min((w[sourceId] || 0) + 1, 10);
     localStorage.setItem(LS_WEIGHTS, JSON.stringify(w));
   }
+
+  // --- Избранное: «нравится» + список для повторного прочтения ---
+  const favsBtn = document.getElementById('favBtn');
+  const favsCount = document.getElementById('favCount');
+  const favsOverlay = document.getElementById('favs');
+  const favsList = document.getElementById('favsList');
+
+  function loadFavs() {
+    try { return JSON.parse(localStorage.getItem(LS_FAVS)) || {}; }
+    catch { return {}; }
+  }
+  function saveFavs(favs) {
+    try { localStorage.setItem(LS_FAVS, JSON.stringify(favs)); } catch {}
+  }
+  function isFav(link) { return !!loadFavs()[link]; }
+
+  function toggleFav(item) {
+    const favs = loadFavs();
+    const nowFav = !favs[item.link];
+    if (nowFav) {
+      // сохраняем копию статьи целиком: избранное живёт, даже когда
+      // статья улетела из свежих сборок news.json
+      favs[item.link] = { item, ts: Date.now() };
+      bumpWeight(item.source);
+      // ограничиваем список сотней свежих отметок
+      const keys = Object.keys(favs);
+      if (keys.length > 100) {
+        keys.sort((a, b) => favs[a].ts - favs[b].ts).slice(0, keys.length - 100)
+          .forEach(k => delete favs[k]);
+      }
+    } else {
+      delete favs[item.link];
+    }
+    saveFavs(favs);
+    refreshFavMarks();
+    return nowFav;
+  }
+
+  function refreshFavMarks() {
+    const favs = loadFavs();
+    const n = Object.keys(favs).length;
+    favsCount.textContent = n;
+    favsBtn.hidden = n === 0;
+    // сердечки на карточках
+    feed.querySelectorAll('.news-like').forEach(btn => {
+      btn.classList.toggle('liked', !!favs[btn.dataset.link]);
+      btn.textContent = favs[btn.dataset.link] ? '♥' : '♡';
+    });
+    // сердечко в читалке
+    const rl = document.getElementById('readerLike');
+    const current = readerIndex >= 0 ? orderedItems[readerIndex] : null;
+    rl.classList.toggle('liked', !!(current && favs[current.link]));
+    rl.textContent = current && favs[current.link] ? '♥' : '♡';
+  }
+
+  function renderFavs() {
+    favsList.textContent = '';
+    const favs = loadFavs();
+    const entries = Object.entries(favs).sort((a, b) => b[1].ts - a[1].ts);
+    if (!entries.length) {
+      favsList.append(el('div', 'favs-empty', 'Пока пусто. Жми ♥ на статье, которая понравилась, — она сохранится здесь для повторного чтения.'));
+      return;
+    }
+    for (const [link, { item, ts }] of entries) {
+      const row = el('button', 'fav-row');
+      row.type = 'button';
+      const body = el('div', 'fav-row-body');
+      body.append(el('div', 'fav-row-title', item.title));
+      body.append(el('div', 'fav-row-meta', item.sourceName + ' · ' + timeAgo(item.date) + ' · сохранено ' + timeAgo(ts)));
+      const remove = el('span', 'fav-row-remove', '✕');
+      remove.title = 'Убрать из избранного';
+      remove.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFav(item);
+        renderFavs();
+      });
+      row.append(body, remove);
+      row.addEventListener('click', () => {
+        favsOverlay.hidden = true;
+        openReader(item);
+      });
+      favsList.append(row);
+    }
+  }
+
+  favsBtn.addEventListener('click', () => {
+    renderFavs();
+    favsOverlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+  });
+  document.getElementById('favsBack').addEventListener('click', () => {
+    favsOverlay.hidden = true;
+    document.body.style.overflow = '';
+  });
+  document.getElementById('favsClear').addEventListener('click', () => {
+    saveFavs({});
+    refreshFavMarks();
+    renderFavs();
+  });
 
   // --- Загрузка RSS: сначала кэш, потом прокси с поддержкой CORS ---
   function loadCache() {
@@ -199,6 +299,21 @@
     content.append(el('p', 'news-hint', 'Нажми, чтобы читать · свайп вверх — следующая'));
     card.append(content);
 
+    // сердечко «нравится»
+    const like = el('button', 'news-like', isFav(item.link) ? '♥' : '♡');
+    like.type = 'button';
+    like.dataset.link = item.link;
+    like.title = 'В избранное';
+    like.classList.toggle('liked', isFav(item.link));
+    like.setAttribute('aria-label', 'Нравится');
+    like.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const fav = toggleFav(item);
+      like.classList.toggle('liked', fav);
+      like.textContent = fav ? '♥' : '♡';
+    });
+    card.append(like);
+
     card.addEventListener('click', () => {
       bumpWeight(item.source);
       openReader(item);
@@ -224,6 +339,11 @@
     const link = document.getElementById('readerLink');
     if (item.link) { link.href = item.link; link.hidden = false; }
     else link.hidden = true;
+
+    // сердечко читалки
+    const rl = document.getElementById('readerLike');
+    rl.classList.toggle('liked', isFav(item.link));
+    rl.textContent = isFav(item.link) ? '♥' : '♡';
   }
 
   function showReaderAt(index) {
@@ -238,7 +358,10 @@
   }
 
   function openReader(item) {
-    showReaderAt(orderedItems.indexOf(item));
+    let idx = orderedItems.indexOf(item);
+    // статья из избранного могла уже улететь из свежей сборки — показываем всё равно
+    if (idx === -1) { orderedItems.push(item); idx = orderedItems.length - 1; }
+    showReaderAt(idx);
   }
 
   function closeReader() {
@@ -265,9 +388,21 @@
   }
 
   document.getElementById('readerBack').addEventListener('click', closeReader);
+  document.getElementById('readerLike').addEventListener('click', () => {
+    const item = orderedItems[readerIndex];
+    if (!item) return;
+    const fav = toggleFav(item);
+    const rl = document.getElementById('readerLike');
+    rl.classList.toggle('liked', fav);
+    rl.textContent = fav ? '♥' : '♡';
+  });
   document.getElementById('readerPrev').addEventListener('click', () => showReaderAt(readerIndex - 1));
   document.getElementById('readerNext').addEventListener('click', () => showReaderAt(readerIndex + 1));
   addEventListener('keydown', (e) => {
+    if (!favsOverlay.hidden) {
+      if (e.key === 'Escape') { favsOverlay.hidden = true; document.body.style.overflow = ''; }
+      return;
+    }
     if (!reader.hidden) {
       if (e.key === 'Escape') closeReader();
       else if (e.key === 'ArrowRight') showReaderAt(readerIndex + 1);
@@ -326,15 +461,60 @@
     }
 
     orderedItems = buildFeed(all);
-    for (const item of orderedItems.slice(0, 60)) feed.append(renderCard(item));
+    // --- Бесконечная лента: карточки добавляются порциями у края экрана ---
+    const BATCH = 12;
+    let rendered = 0;
+    const sentinel = el('div', 'feed-sentinel');
+    feed.append(sentinel);
+    let endMarker = null;
 
-    const okSources = [...new Set(all.map(i => i.sourceName))];
-    let info = 'Источники: ' + okSources.join(' · ') + ' · ' + orderedItems.length + ' новостей';
-    if (updated) {
-      const age = Math.round((Date.now() - updated.getTime()) / 60000);
-      if (age >= 1) info += ' · сборка ' + (age < 60 ? age + ' мин назад' : Math.round(age / 60) + ' ч назад');
+    function renderMore(n) {
+      const frag = document.createDocumentFragment();
+      const end = Math.min(rendered + n, orderedItems.length);
+      for (; rendered < end; rendered++) frag.append(renderCard(orderedItems[rendered]));
+      feed.insertBefore(frag, sentinel);
+      refreshFavMarks();
+      updateInfo();
     }
-    feedInfo.textContent = info;
+
+    let lastRefresh = 0;
+    async function refreshAtEnd() {
+      // все карточки кончились — тянем свежую сборку news.json
+      const now = Date.now();
+      if (now - lastRefresh < 90 * 1000) return;
+      lastRefresh = now;
+      if (!endMarker) { endMarker = el('div', 'feed-end', 'Пока всё прочитал — новые новости подтянутся сами…'); feed.insertBefore(endMarker, sentinel); }
+      const fresh = await fetchStaticJson();
+      const known = new Set(orderedItems.map(i => i.link));
+      const added = buildFeed(fresh.filter(i => !known.has(i.link)));
+      if (added.length) {
+        orderedItems.push(...added);
+        if (endMarker) { endMarker.remove(); endMarker = null; }
+        renderMore(BATCH);
+      } else {
+        endMarker.textContent = 'Ты прочитал всё из последней сборки · ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) + ' — новые появятся сами';
+      }
+    }
+
+    new IntersectionObserver((entries) => {
+      if (!entries[0].isIntersecting) return;
+      if (rendered < orderedItems.length) renderMore(BATCH);
+      else refreshAtEnd();
+    }, { root: feed, rootMargin: '800px 0px' }).observe(sentinel);
+
+    renderMore(BATCH);
+
+    function updateInfo() {
+      const okSources = [...new Set(orderedItems.map(i => i.sourceName))];
+      let info = 'Источники: ' + okSources.join(' · ') + ' · ' + orderedItems.length + ' новостей';
+      if (updated) {
+        const age = Math.round((Date.now() - updated.getTime()) / 60000);
+        if (age >= 1) info += ' · сборка ' + (age < 60 ? age + ' мин назад' : Math.round(age / 60) + ' ч назад');
+      }
+      feedInfo.textContent = info;
+    }
+    updateInfo();
+    refreshFavMarks();
     } catch (e) {
       // любая ошибка видна на странице — не молчаливая пустая лента
       const msg = 'Ошибка ленты: ' + (e && e.message ? e.message : e);

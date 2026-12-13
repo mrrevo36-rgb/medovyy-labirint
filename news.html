@@ -19,6 +19,7 @@
           <h1>Лента новостей</h1>
           <p><span>Технологии и наука</span> · свайп вверх — дальше</p>        </div>
       </div>
+      <button class="fav-btn" id="favBtn" hidden title="Избранные статьи">♥ <span id="favCount">0</span></button>
     </header>
 
     <main class="feed" id="feed" aria-label="Лента новостей">
@@ -35,6 +36,7 @@
     <div class="reader-bar">
       <button class="reader-back" id="readerBack">← Назад к ленте</button>
       <div class="reader-nav">
+        <button id="readerLike" title="В избранное">♡</button>
         <button id="readerPrev" title="Предыдущая статья">‹ Пред.</button>
         <button id="readerNext" title="Следующая статья">След. ›</button>
       </div>
@@ -46,6 +48,17 @@
       <a class="reader-link" id="readerLink" target="_blank" rel="noopener noreferrer">Читать в источнике ↗</a>
       <p class="reader-note">Статьи читаются на сайте источника — он откроется в браузере.</p>
     </article>
+  </div>
+
+  <!-- Оверлей избранных статей -->
+  <div class="reader favs" id="favs" hidden>
+    <div class="reader-bar">
+      <button class="reader-back" id="favsBack">← Назад к ленте</button>
+      <div class="reader-nav">
+        <button id="favsClear" title="Убрать все статьи из избранного">Очистить</button>
+      </div>
+    </div>
+    <div class="favs-list" id="favsList"></div>
   </div>
 
   <script src="news.js"></script>

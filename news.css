@@ -116,6 +116,8 @@ body:has(.news-page) { overflow: hidden; }
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* display:flex перебивает атрибут hidden — закрываем оверлеи явно */
+.reader[hidden] { display: none; }
 .reader-bar {
   position: sticky;
   top: 0;
@@ -166,6 +168,86 @@ body:has(.news-page) { overflow: hidden; }
   text-decoration: none;
 }
 .reader-note { margin-top: 14px; font-size: 12.5px; color: rgba(232, 195, 154, 0.5); }
+
+/* Кнопка «Избранное» в шапке */
+.fav-btn {
+  margin-left: auto;
+  font: inherit;
+  font-size: 15px;
+  color: #E8C39A;
+  background: rgba(232, 195, 154, 0.10);
+  border: 1px solid rgba(232, 195, 154, 0.25);
+  border-radius: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fav-btn:active { transform: scale(0.96); }
+
+/* Сердечко «нравится» на карточке */
+.news-card { position: relative; }
+.news-like {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  font-size: 22px;
+  line-height: 1;
+  color: rgba(232, 195, 154, 0.75);
+  background: rgba(6, 23, 17, 0.55);
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.news-like.liked { color: #ff5d73; text-shadow: 0 0 10px rgba(255, 93, 115, 0.55); }
+.news-like:active { transform: scale(1.2); }
+#readerLike.liked { color: #ff5d73; }
+
+/* Список избранных */
+.favs-list {
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+.fav-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  font: inherit;
+  color: #E8C39A;
+  background: rgba(232, 195, 154, 0.07);
+  border: 1px solid rgba(232, 195, 154, 0.16);
+  border-radius: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+.fav-row-body { flex: 1; min-width: 0; }
+.fav-row-title { font-weight: 600; font-size: 15px; line-height: 1.35; }
+.fav-row-meta { font-size: 12px; opacity: 0.65; margin-top: 4px; }
+.fav-row-remove {
+  font-size: 16px;
+  color: rgba(232, 195, 154, 0.5);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.favs-empty { text-align: center; opacity: 0.7; padding: 30px 10px; line-height: 1.5; }
+
+/* Конец ленты / маркер догрузки */
+.feed-end, .feed-sentinel { text-align: center; }
+.feed-end { color: rgba(232, 195, 154, 0.55); font-size: 14px; padding: 14px 0 20px; }
+
+.reader-nav button#readerLike { font-size: 18px; line-height: 1; }
 
 @media (min-width: 700px) {
   .feed { padding: 10px 0 24px; }
