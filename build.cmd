@@ -10,6 +10,7 @@ copy /y "%~dp0pacman.html" "%OUT%\" >nul
 copy /y "%~dp0memory.html" "%OUT%\" >nul
 copy /y "%~dp0catcher.html" "%OUT%\" >nul
 copy /y "%~dp0metrics.html" "%OUT%\" >nul
+copy /y "%~dp0news.html" "%OUT%\" >nul
 copy /y "%~dp0styles.css" "%OUT%\" >nul
 copy /y "%~dp0hub.css" "%OUT%\" >nul
 copy /y "%~dp0memory.css" "%OUT%\" >nul
@@ -19,6 +20,8 @@ copy /y "%~dp0game.js" "%OUT%\" >nul
 copy /y "%~dp0memory.js" "%OUT%\" >nul
 copy /y "%~dp0catcher.js" "%OUT%\" >nul
 copy /y "%~dp0metrics.js" "%OUT%\" >nul
+copy /y "%~dp0news.js" "%OUT%\" >nul
+copy /y "%~dp0news.css" "%OUT%\" >nul
 copy /y "%~dp0manifest.webmanifest" "%OUT%\" >nul
 copy /y "%~dp0sw.js" "%OUT%\" >nul
 mkdir "%OUT%\icons" 2>nul

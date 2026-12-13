@@ -1,7 +1,7 @@
 /* Сервис-воркер «Медовой поляны»: офлайн-кэш оболочки приложения.
    Кэшируются только same-origin GET-запросы; внешние (гист метрик,
    API лидерборда) идут напрямую. */
-const CACHE = 'medovyy-pola-v1';
+const CACHE = 'medovyy-pola-v3';
 
 const SHELL = [
   './',
@@ -10,6 +10,7 @@ const SHELL = [
   './memory.html',
   './catcher.html',
   './metrics.html',
+  './news.html',
   './styles.css',
   './hub.css',
   './memory.css',
@@ -19,6 +20,8 @@ const SHELL = [
   './memory.js',
   './catcher.js',
   './metrics.js',
+  './news.js',
+  './news.css',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png'
@@ -49,7 +52,9 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.match(req, { ignoreSearch: req.url.includes('.html') }).then((cached) => {
-      if (cached) return cached;
+      // HTML — network-first: свежие правки доходят сразу, офлайн отдаём кэш.
+      const isHtml = url.pathname.endsWith('.html') || url.pathname === '/';
+      if (cached && !isHtml) return cached;
       return fetch(req).then((res) => {
         // складываем в кэш удачные ответы оболочки
         if (res && res.ok && url.protocol === 'https:') {
@@ -57,7 +62,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE).then((cache) => cache.put(req, copy));
         }
         return res;
-      }).catch(() => caches.match('./index.html'));
+      }).catch(() => cached || caches.match('./index.html'));
     })
   );
 });
