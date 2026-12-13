@@ -29,10 +29,13 @@
       <div class="feed-status" id="feedStatus">Собираю свежие новости…</div>
     </main>
 
-    <!-- Кнопка «Следующая»: листает к следующей новости, всегда под пальцем -->
+    <!-- Панель навигации: назад / позиция / следующая — плавает над низом,
+         под большой палец одной руки -->
     <div class="feed-nav">
+      <button id="prevCardBtn" type="button" title="Предыдущая новость" aria-label="Предыдущая новость">↑</button>
+      <span class="feed-pos" id="feedPos"></span>
       <button id="nextCardBtn" type="button" title="Следующая новость">
-        <span class="arr">↓</span> Следующая
+        Следующая <span class="arr">↓</span>
       </button>
     </div>
 

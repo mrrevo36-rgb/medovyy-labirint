@@ -12,8 +12,8 @@
 .news-footer p { color: rgba(232, 195, 154, 0.55); font-size: 13px; }
 .news-footer { padding-bottom: calc(9px + env(safe-area-inset-bottom)); }
 
-/* Кнопка «Следующая»: плавает над низом ленты — большая зона под палец,
-   но не у самой кромки экрана, удобно одной рукой */
+/* Панель навигации: «назад / позиция / следующая» — плавает над низом ленты,
+   не у самой кромки: удобно большим пальцем одной руки */
 .feed-nav {
   position: absolute;
   left: 0; right: 0;
@@ -21,24 +21,50 @@
   z-index: 5;
   display: flex;
   justify-content: center;
-  pointer-events: none; /* клик только по самой кнопке, лента под ней живая */
+  align-items: center;
+  gap: 10px;
+  pointer-events: none; /* клик только по кнопкам, лента под панелью живая */
 }
 .feed-nav button {
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.02em;
   color: #061711;
   background: linear-gradient(160deg, rgba(217, 169, 104, 0.94), rgba(176, 124, 70, 0.94));
   border: 1px solid rgba(253, 246, 234, 0.25);
   border-radius: 999px;
-  padding: 14px 40px;
-  min-width: 56%;
+  padding: 13px 26px;
   cursor: pointer;
   pointer-events: auto;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
   backdrop-filter: blur(6px);
   touch-action: manipulation;
+}
+#nextCardBtn { font-size: 17px; padding: 13px 32px; min-width: 150px; }
+#prevCardBtn {
+  font-size: 20px;
+  line-height: 1;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#prevCardBtn:disabled { opacity: 0.4; cursor: default; }
+.feed-nav button:active { transform: scale(0.95); }
+/* Позиция «5 / 40» — маленькая тёмная капсула между кнопками */
+.feed-pos {
+  pointer-events: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(253, 246, 234, 0.9);
+  background: rgba(6, 23, 17, 0.66);
+  border: 1px solid rgba(232, 195, 154, 0.22);
+  border-radius: 999px;
+  padding: 6px 12px;
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
 }
 .feed-nav button:active { transform: scale(0.96); }
 .feed-nav .arr {

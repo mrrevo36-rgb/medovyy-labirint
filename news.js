@@ -645,32 +645,46 @@
     feed.addEventListener('scroll', () => {
       if (snapAnimating) return;
       clearTimeout(snapTimer);
-      snapTimer = setTimeout(snapToCard, 150);
+      snapTimer = setTimeout(() => { snapToCard(); updateNavPos(); }, 150);
     }, { passive: true });
 
-    // --- Кнопка «Следующая»: листает к следующей карточке без свайпа ---
+    // --- Панель навигации: «↑ назад · 5/40 · Следующая ↓» — листает без свайпа ---
+    const prevBtn = document.getElementById('prevCardBtn');
+    const posLabel = document.getElementById('feedPos');
+    function updateNavPos() {
+      const cards = feed.querySelectorAll('.news-card').length;
+      const cur = currentCardIndex();
+      posLabel.textContent = cards ? (cur + 1) + ' / ' + cards : '';
+      prevBtn.disabled = cur <= 0;
+    }
+    prevBtn.addEventListener('click', () => {
+      const cur = currentCardIndex();
+      if (cur > 0) alignTo(cur - 1);
+      setTimeout(updateNavPos, 500);
+    });
     document.getElementById('nextCardBtn').addEventListener('click', () => {
       const cur = currentCardIndex();
       if (cur < 0) return;
-      if (alignTo(cur + 1)) return;
+      if (alignTo(cur + 1)) { setTimeout(updateNavPos, 500); return; }
       // карточки кончились — докладываем порцию или тянем свежую сборку,
       // затем коротко ждём отрисовку и пробуем ещё раз
       if (rendered < orderedItems.length) renderMore(BATCH);
       else refreshAtEnd();
-      requestAnimationFrame(() => requestAnimationFrame(() => alignTo(currentCardIndex() + 1)));
+      requestAnimationFrame(() => requestAnimationFrame(() => { alignTo(currentCardIndex() + 1); updateNavPos(); }));
     });
 
     renderMore(BATCH);
     // если после первой порции лента не заполняет экран (высокий телефон) —
     // докладываем ещё, чтобы не было пустого пространства под первой карточкой
     while (rendered < orderedItems.length && feed.scrollHeight <= feed.clientHeight + 50) renderMore(BATCH);
+    updateNavPos();
 
     function updateInfo() {
       const okSources = [...new Set(orderedItems.map(i => i.sourceName))];
       let info = okSources.length ? 'Источники: ' + okSources.join(' · ') + ' · ' : '';
       info += orderedItems.length + ' новых';
       if (hiddenRead > 0) info += ' · прочитано и скрыто: ' + hiddenRead;
-      info += ' · скролл v6';
+      info += ' · скролл v7';
       if (feedUpdated) {
         const age = Math.round((Date.now() - feedUpdated.getTime()) / 60000);
         if (age >= 1) info += ' · сборка ' + (age < 60 ? age + ' мин назад' : Math.round(age / 60) + ' ч назад');
