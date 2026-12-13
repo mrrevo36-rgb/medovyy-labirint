@@ -111,22 +111,30 @@
       });
       row.append(body, remove);
       row.addEventListener('click', () => {
+        // закрываем список избранного и заменяем его запись в истории
+        // записью читалки: «назад» вернёт в ленту
         favsOverlay.hidden = true;
-        openReader(item);
+        openReader(item, true);
       });
       favsList.append(row);
     }
   }
 
-  favsBtn.addEventListener('click', () => {
+  function openFavs() {
     renderFavs();
     favsOverlay.hidden = false;
     document.body.style.overflow = 'hidden';
-  });
-  document.getElementById('favsBack').addEventListener('click', () => {
+    enterModal('favs');
+  }
+
+  function closeFavs(fromPop) {
     favsOverlay.hidden = true;
     document.body.style.overflow = '';
-  });
+    if (!fromPop) exitModal(false);
+  }
+
+  favsBtn.addEventListener('click', openFavs);
+  document.getElementById('favsBack').addEventListener('click', () => closeFavs(false));
   document.getElementById('favsClear').addEventListener('click', () => {
     saveFavs({});
     refreshFavMarks();
@@ -321,6 +329,24 @@
     return card;
   }
 
+  // --- История браузера: свайп «назад» закрывает оверлей, а не страницу ---
+  let histState = null; // 'reader' | 'favs'
+  function enterModal(name) {
+    histState = name;
+    history.pushState({ modal: name }, '');
+  }
+  function exitModal(skipHistory) {
+    const was = histState;
+    histState = null;
+    if (was && !skipHistory) history.back();
+  }
+  addEventListener('popstate', () => {
+    const was = histState;
+    histState = null;
+    if (was === 'reader' && !reader.hidden) closeReader(true);
+    if (was === 'favs' && !favsOverlay.hidden) closeFavs(true);
+  });
+
   // --- Оверлей чтения + переходы между статьями ---
   let orderedItems = [];
   let readerIndex = -1;
@@ -357,16 +383,25 @@
     reader.scrollTop = 0;
   }
 
-  function openReader(item) {
+  function openReader(item, fromModal) {
     let idx = orderedItems.indexOf(item);
     // статья из избранного могла уже улететь из свежей сборки — показываем всё равно
     if (idx === -1) { orderedItems.push(item); idx = orderedItems.length - 1; }
+    const wasHidden = reader.hidden;
     showReaderAt(idx);
+    if (fromModal) {
+      // открыли из другого оверлея: заменяем его запись в истории своей
+      histState = 'reader';
+      history.replaceState({ modal: 'reader' }, '');
+    } else if (wasHidden) {
+      enterModal('reader');
+    }
   }
 
-  function closeReader() {
+  function closeReader(fromPop) {
     reader.hidden = true;
     document.body.style.overflow = '';
+    if (!fromPop) exitModal(false);
     // возвращаемся в ленте к прочитанной карточке
     if (readerIndex >= 0) {
       const card = feed.querySelectorAll('.news-card')[readerIndex];
@@ -400,11 +435,11 @@
   document.getElementById('readerNext').addEventListener('click', () => showReaderAt(readerIndex + 1));
   addEventListener('keydown', (e) => {
     if (!favsOverlay.hidden) {
-      if (e.key === 'Escape') { favsOverlay.hidden = true; document.body.style.overflow = ''; }
+      if (e.key === 'Escape') closeFavs(false);
       return;
     }
     if (!reader.hidden) {
-      if (e.key === 'Escape') closeReader();
+      if (e.key === 'Escape') closeReader(false);
       else if (e.key === 'ArrowRight') showReaderAt(readerIndex + 1);
       else if (e.key === 'ArrowLeft') showReaderAt(readerIndex - 1);
       return;
