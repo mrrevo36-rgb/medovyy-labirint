@@ -1,14 +1,23 @@
 /* Лента новостей: вертикальные карточки со scroll-snap (свайп как в TikTok). */
 
-/* Страница ленты. Скролл — родной, всей страницей. CSS scroll-snap на корневом
-   скролле НЕ используем: в Chrome на Android он в ряде версий блокирует
-   прокрутку страницы. «Примагничивание» карточек делает news.js на JS. */
-.news-page { min-height: 0; }
+/* Страница ленты — фиксированный контейнер во весь экран, скроллится сама
+   лента. Тот же приём, что у оверлея чтения (он работает даже там, где
+   не скроллится родная страница): fixed + внутренний overflow-y. */
+.news-page {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  overflow: hidden;
+}
 
 .news-footer p { color: rgba(232, 195, 154, 0.55); font-size: 13px; }
 
 .feed {
   width: 100%;
+  flex: 1 1 auto;
+  min-height: 0; /* без этого flex-контейнер растягивается, а не скроллится */
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 14px;

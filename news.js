@@ -315,7 +315,7 @@
           markRead(en.target.dataset.link);
           seenIO.unobserve(en.target);
         }
-      }, { threshold: 0.55 })
+      }, { root: feed, threshold: 0.55 })
     : null;
 
   function renderCard(item) {
@@ -484,7 +484,7 @@
     e.preventDefault();
     const cards = [...feed.querySelectorAll('.news-card')];
     if (!cards.length) return;
-    const current = cards.findIndex(c => Math.abs(c.getBoundingClientRect().top - window.innerHeight / 2) < window.innerHeight / 2);
+    const current = cards.findIndex(c => Math.abs(c.getBoundingClientRect().top - feed.getBoundingClientRect().top) < feed.clientHeight / 2);
     const next = e.key === 'ArrowDown' ? Math.min(current + 1, cards.length - 1) : Math.max(current - 1, 0);
     cards[next === -1 ? 0 : next].scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
@@ -544,7 +544,7 @@
     // не восстанавливаем старую позицию скролла: при входе всегда показываем
     // первую карточку — иначе снап запирает вид на ещё не отрисованной глубине
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    window.scrollTo(0, 0);
+    feed.scrollTop = 0;
 
     function renderMore(n) {
       const frag = document.createDocumentFragment();
@@ -580,44 +580,44 @@
       if (!entries[0].isIntersecting) return;
       if (rendered < orderedItems.length) renderMore(BATCH);
       else refreshAtEnd();
-    }, { rootMargin: '800px 0px' }).observe(sentinel);
+    }, { root: feed, rootMargin: '800px 0px' }).observe(sentinel);
 
-    // --- «Примагничивание» карточек без CSS scroll-snap: в Chrome на Android
-    // снап на корневом скролле может блокировать прокрутку. После остановки
-    // прокрутки мягко дотягиваем до ближайшей карточки; любое касание
-    // мгновенно отменяет анимацию — палец всегда главнее. ---
+    // --- «Примагничивание» карточек: после остановки прокрутки мягко
+    // дотягиваем до ближайшей карточки; любое касание мгновенно
+    // отменяет анимацию — палец всегда главнее. ---
     let snapAnimating = false;
     ['touchstart', 'pointerdown', 'wheel'].forEach((ev) =>
-      addEventListener(ev, () => { snapAnimating = false; }, { passive: true }));
+      feed.addEventListener(ev, () => { snapAnimating = false; }, { passive: true }));
     function snapToCard() {
       const cards = [...feed.querySelectorAll('.news-card')];
       if (!cards.length) return;
-      const mid = window.innerHeight / 2;
+      const feedRect = feed.getBoundingClientRect();
+      const mid = feedRect.top + feed.clientHeight / 2;
       let best = null, bestDist = Infinity;
       for (const c of cards) {
         const r = c.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > window.innerHeight) continue;
+        if (r.bottom < feedRect.top || r.top > feedRect.bottom) continue;
         const d = Math.abs((r.top + r.bottom) / 2 - mid);
         if (d < bestDist) { bestDist = d; best = c; }
       }
       // далеко от карточки — не дёргаем (например, у шапки или в конце ленты)
-      if (!best || bestDist > window.innerHeight * 0.45) return;
+      if (!best || bestDist > feed.clientHeight * 0.45) return;
       const br = best.getBoundingClientRect();
-      const target = window.scrollY + (br.top + br.bottom) / 2 - mid;
-      const start = window.scrollY, delta = target - start;
+      const target = feed.scrollTop + (br.top + br.bottom) / 2 - mid;
+      const start = feed.scrollTop, delta = target - start;
       if (Math.abs(delta) < 4) return;
       const t0 = performance.now(), dur = 220;
       snapAnimating = true;
       (function step(t) {
         if (!snapAnimating) return;
         const p = Math.min((t - t0) / dur, 1);
-        window.scrollTo(0, start + delta * (1 - Math.pow(1 - p, 2)));
+        feed.scrollTop = start + delta * (1 - Math.pow(1 - p, 2));
         if (p < 1) requestAnimationFrame(step);
         else snapAnimating = false;
       })(t0);
     }
     let snapTimer = 0;
-    addEventListener('scroll', () => {
+    feed.addEventListener('scroll', () => {
       if (snapAnimating) return;
       clearTimeout(snapTimer);
       snapTimer = setTimeout(snapToCard, 150);
@@ -626,13 +626,14 @@
     renderMore(BATCH);
     // если после первой порции лента не заполняет экран (высокий телефон) —
     // докладываем ещё, чтобы не было пустого пространства под первой карточкой
-    while (rendered < orderedItems.length && document.documentElement.scrollHeight <= window.innerHeight + 50) renderMore(BATCH);
+    while (rendered < orderedItems.length && feed.scrollHeight <= feed.clientHeight + 50) renderMore(BATCH);
 
     function updateInfo() {
       const okSources = [...new Set(orderedItems.map(i => i.sourceName))];
       let info = okSources.length ? 'Источники: ' + okSources.join(' · ') + ' · ' : '';
       info += orderedItems.length + ' новых';
       if (hiddenRead > 0) info += ' · прочитано и скрыто: ' + hiddenRead;
+      info += ' · скролл v4';
       if (feedUpdated) {
         const age = Math.round((Date.now() - feedUpdated.getTime()) / 60000);
         if (age >= 1) info += ' · сборка ' + (age < 60 ? age + ' мин назад' : Math.round(age / 60) + ' ч назад');
@@ -662,9 +663,9 @@
         feed.textContent = '';
         feed.append(sentinel);
         rendered = 0;
-        window.scrollTo(0, 0);
+        feed.scrollTop = 0;
         renderMore(BATCH);
-        while (rendered < orderedItems.length && document.documentElement.scrollHeight <= window.innerHeight + 50) renderMore(BATCH);
+        while (rendered < orderedItems.length && feed.scrollHeight <= feed.clientHeight + 50) renderMore(BATCH);
         updateInfo();
         refreshFavMarks();
       } catch {
