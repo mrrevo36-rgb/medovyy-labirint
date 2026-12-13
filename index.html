@@ -46,11 +46,11 @@
             <span>Води пальцем — Баарен ловит падающие бананки со звёздочками. Проказников уворачиваемся!</span>
             <em>Три скорости · рекорд по очкам</em>
           </a>
-          <a class="hub-card hub-card--metrics" id="metricsCard" href="/" hidden>
+          <a class="hub-card hub-card--metrics" id="metricsCard" href="metrics.html" hidden>
             <div class="hub-card-icon" aria-hidden="true">📊</div>
             <b>Метрики ПК</b>
-            <span>Живые показатели компьютера: процессор, память, видеокарта, диски и сеть. Работает, когда на ПК запущен монитор.</span>
-            <em>Домашняя сеть · обновление раз в секунду</em>
+            <span>Живые показатели компьютера: процессор, память, видеокарта, диски и сеть. Дома — напрямую, в гостях — через облако.</span>
+            <em>Работает, пока включён компьютер</em>
           </a>
         </div>
 
@@ -65,16 +65,24 @@
   </div>
 
   <script>
-    // Карточка «Метрики ПК» видна только когда страницу раздаёт монитор на компьютере
+    // Карточка «Метрики ПК» видна, если компьютер отдаёт данные:
+    // напрямую (страница открыта с локального сервера) или через облако.
     (function () {
-      fetch('/api/metrics', { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (m) {
-          if (m && typeof m.cpu === 'number') {
-            document.getElementById('metricsCard').hidden = false;
-          }
-        })
-        .catch(function () { /* на GitHub Pages карточка скрыта */ });
+      function tryShow(url) {
+        return fetch(url, { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (m) {
+            if (m && typeof m.cpu === 'number') {
+              document.getElementById('metricsCard').hidden = false;
+              return true;
+            }
+            return false;
+          })
+          .catch(function () { return false; });
+      }
+      tryShow('/api/metrics')
+        .then(function (ok) { return ok ? true : tryShow('https://gist.githubusercontent.com/mrrevo36-rgb/157bd98550c67feca8f23d295997f994/raw/metrics.json'); })
+        .catch(function () { /* карточка остаётся скрытой */ });
     })();
   </script>
 </body>

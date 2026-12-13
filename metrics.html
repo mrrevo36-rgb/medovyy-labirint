@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061711">
+  <title>Супер Медведь: Метрики ПК</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="metrics.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <a class="icon-btn home-btn" href="index.html" aria-label="В меню" title="В меню">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11v-9.5"/></svg>
+        </a>
+        <div class="brand-text">
+          <h1>Метрики ПК</h1>
+          <p id="sourceBadge"><span class="dot-connecting"></span>Подключение…</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="game-area">
+      <section class="panel metrics-panel" id="metricsPanel">
+        <div class="metric-block">
+          <div class="metric-head"><span>Процессор</span><b id="cpu-v">—</b></div>
+          <div class="metric-bar"><div class="metric-fill" id="cpu-b"></div></div>
+          <p class="metric-sub" id="cpu-info">частота и загрузка</p>
+        </div>
+
+        <div class="metric-block">
+          <div class="metric-head"><span>Память</span><b id="ram-v">—</b></div>
+          <div class="metric-bar"><div class="metric-fill" id="ram-b"></div></div>
+          <p class="metric-sub" id="ram-info"></p>
+        </div>
+
+        <div class="metric-block" id="gpu-block" hidden>
+          <div class="metric-head"><span>Видеокарта</span><b id="gpu-v">—</b></div>
+          <div class="metric-bar"><div class="metric-fill" id="gpu-b"></div></div>
+          <p class="metric-sub" id="gpu-info"></p>
+        </div>
+
+        <div class="metric-block">
+          <div class="metric-head"><span>Диски</span></div>
+          <div id="disks"></div>
+        </div>
+
+        <div class="metric-block">
+          <div class="metric-head"><span>Сеть</span></div>
+          <div class="metric-net">
+            <span><b id="rx-v">—</b> Мбит/с приём</span>
+            <span><b id="tx-v">—</b> Мбит/с отдача</span>
+          </div>
+          <p class="metric-sub" id="net-info"></p>
+        </div>
+
+        <div class="metric-block">
+          <div class="metric-head"><span>Запись на диск</span></div>
+          <p class="metric-sub" id="copy-procs" style="margin-top:4px">нет активности</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p id="updated">Данных пока нет — запущен ли монитор на компьютере?</p>
+      <p class="footer-small">Сделали Папа и Ариша · по мотивам Super Bear Adventure</p>
+    </footer>
+  </div>
+
+  <script src="metrics.js"></script>
+</body>
+</html>
