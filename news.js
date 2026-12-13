@@ -194,7 +194,8 @@
     const meta = el('p', 'news-meta');
     meta.append(el('b', null, item.sourceName), el('span', null, timeAgo(item.date)));
     content.append(meta, el('h3', 'news-title', item.title));
-    if (item.summary) content.append(el('p', 'news-summary', item.summary.slice(0, 320)));
+    const brief = item.summary || (item.text || '').slice(0, 280);
+    if (brief) content.append(el('p', 'news-summary', brief.slice(0, 320)));
     content.append(el('p', 'news-hint', 'Нажми, чтобы читать · свайп вверх — следующая'));
     card.append(content);
 
@@ -216,7 +217,7 @@
 
     const body = document.getElementById('readerBody');
     body.textContent = '';
-    const text = item.summary || 'Краткого пересказа нет — открой статью в источнике.';
+    const text = item.text || item.summary || 'Краткого пересказа нет — открой статью в источнике.';
     // делим текст на абзацы по предложениям-блокам, чтобы читалось
     for (const para of chunkText(text)) body.append(el('p', null, para));
 
@@ -260,7 +261,7 @@
       else buf = buf ? buf + ' ' + s : s;
     }
     if (buf.trim()) paras.push(buf.trim());
-    return paras.slice(0, 12);
+    return paras;
   }
 
   document.getElementById('readerBack').addEventListener('click', closeReader);

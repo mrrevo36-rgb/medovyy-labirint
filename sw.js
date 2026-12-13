@@ -1,7 +1,7 @@
 /* Сервис-воркер «Медовой поляны»: офлайн-кэш оболочки приложения.
    Кэшируются только same-origin GET-запросы; внешние (API лидерборда)
    и живой news.json идут напрямую. */
-const CACHE = 'medovyy-pola-v9';
+const CACHE = 'medovyy-pola-v10';
 
 const SHELL = [
   './',
@@ -51,9 +51,16 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.includes('/api/')) return;
 
   // Онлайн — ВСЕГДА из сети, мимо HTTP-кэша браузера (cache: 'reload'),
-  // чтобы свежие правки доходили мгновенно. Кэш используется только офлайн.
+  // чтобы свежие правки доходили мгновенно. Удачный ответ складываем в кэш —
+  // он станет офлайн-версией. Кэш используется только когда сети нет.
   event.respondWith(
-    fetch(req.url, { cache: 'reload' }).catch(() =>
+    fetch(req.url, { cache: 'reload' }).then((res) => {
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then((cache) => cache.put(req, copy));
+      }
+      return res;
+    }).catch(() =>
       caches.match(req, { ignoreSearch: true })
         .then((cached) => cached || caches.match('./index.html'))
     )

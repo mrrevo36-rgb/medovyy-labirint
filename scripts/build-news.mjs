@@ -64,6 +64,60 @@ function parseRss(xml, source) {
   return items;
 }
 
+// --- Полный текст статьи: качаем страницу и вытаскиваем абзацы ---
+function extractArticleText(html) {
+  // убираем всё заведомо не-текстовое
+  const cleaned = html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<nav[\s\S]*?<\/nav>/gi, ' ')
+    .replace(/<header[\s\S]*?<\/header>/gi, ' ')
+    .replace(/<footer[\s\S]*?<\/footer>/gi, ' ')
+    .replace(/<form[\s\S]*?<\/form>/gi, ' ');
+  const paras = [];
+  for (const m of cleaned.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi)) {
+    const text = stripTags(m[1]);
+    // мусор: короткие строки, подписи, реклама
+    if (text.length < 60 || /^(реклама|подпис|читайте|смотрите|фото|источник)/i.test(text)) continue;
+    paras.push(text);
+    if (paras.join(' ').length > 6000) break;
+  }
+  return paras.join('\n\n').slice(0, 6000).trim();
+}
+
+async function fetchArticleText(link) {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    const res = await fetch(link, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'ru-RU,ru;q=0.9,en;q=0.8'
+      },
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if (!res.ok) return '';
+    return extractArticleText(await res.text());
+  } catch {
+    return '';
+  }
+}
+
+async function mapLimit(list, limit, fn) {
+  const out = new Array(list.length);
+  let i = 0;
+  async function worker() {
+    while (i < list.length) {
+      const idx = i++;
+      out[idx] = await fn(list[idx], idx);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
+  return out;
+}
+
 async function main() {
   const batches = await Promise.allSettled(
     SOURCES.map(async (source) => {
@@ -87,6 +141,12 @@ async function main() {
     .sort((a, b) => b.date - a.date)
     .filter(it => { const k = it.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
     .slice(0, 120);
+
+  // докачиваем полные тексты свежих 60 статей (6 параллельно, с таймаутом)
+  const top = items.slice(0, 60);
+  const texts = await mapLimit(top, 6, (it) => fetchArticleText(it.link));
+  top.forEach((it, i) => { it.text = texts[i] || ''; });
+  console.log(`полные тексты: ${texts.filter(Boolean).length} из ${top.length}`);
 
   const out = { updated: new Date().toISOString(), items };
   writeFileSync(join(ROOT, 'news.json'), JSON.stringify(out, null, 1), 'utf8');
