@@ -9,7 +9,7 @@
 
   var PLAYERS = [
     { id: 'mama',   label: 'Мама',  emoji: '👩' },
-    { id: 'para',   label: 'Пара',  emoji: '🧑‍🤝‍🧑' },
+    { id: 'para',   label: 'Папа',  emoji: '👨' },
     { id: 'arisha', label: 'Ариша', emoji: '👧' }
   ];
 
