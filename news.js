@@ -315,7 +315,7 @@
           markRead(en.target.dataset.link);
           seenIO.unobserve(en.target);
         }
-      }, { root: feed, threshold: 0.55 })
+      }, { threshold: 0.55 })
     : null;
 
   function renderCard(item) {
@@ -484,7 +484,7 @@
     e.preventDefault();
     const cards = [...feed.querySelectorAll('.news-card')];
     if (!cards.length) return;
-    const current = cards.findIndex(c => Math.abs(c.getBoundingClientRect().top - feed.getBoundingClientRect().top) < feed.clientHeight / 2);
+    const current = cards.findIndex(c => Math.abs(c.getBoundingClientRect().top - window.innerHeight / 2) < window.innerHeight / 2);
     const next = e.key === 'ArrowDown' ? Math.min(current + 1, cards.length - 1) : Math.max(current - 1, 0);
     cards[next === -1 ? 0 : next].scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
@@ -544,7 +544,7 @@
     // не восстанавливаем старую позицию скролла: при входе всегда показываем
     // первую карточку — иначе снап запирает вид на ещё не отрисованной глубине
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    feed.scrollTop = 0;
+    window.scrollTo(0, 0);
 
     function renderMore(n) {
       const frag = document.createDocumentFragment();
@@ -580,12 +580,12 @@
       if (!entries[0].isIntersecting) return;
       if (rendered < orderedItems.length) renderMore(BATCH);
       else refreshAtEnd();
-    }, { root: feed, rootMargin: '800px 0px' }).observe(sentinel);
+    }, { rootMargin: '800px 0px' }).observe(sentinel);
 
     renderMore(BATCH);
     // если после первой порции лента не заполняет экран (высокий телефон) —
     // докладываем ещё, чтобы не было пустого пространства под первой карточкой
-    while (rendered < orderedItems.length && feed.scrollHeight <= feed.clientHeight + 50) renderMore(BATCH);
+    while (rendered < orderedItems.length && document.documentElement.scrollHeight <= window.innerHeight + 50) renderMore(BATCH);
 
     function updateInfo() {
       const okSources = [...new Set(orderedItems.map(i => i.sourceName))];
@@ -621,9 +621,9 @@
         feed.textContent = '';
         feed.append(sentinel);
         rendered = 0;
-        feed.scrollTop = 0;
+        window.scrollTo(0, 0);
         renderMore(BATCH);
-        while (rendered < orderedItems.length && feed.scrollHeight <= feed.clientHeight + 50) renderMore(BATCH);
+        while (rendered < orderedItems.length && document.documentElement.scrollHeight <= window.innerHeight + 50) renderMore(BATCH);
         updateInfo();
         refreshFavMarks();
       } catch {
