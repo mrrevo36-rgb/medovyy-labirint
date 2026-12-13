@@ -147,7 +147,8 @@ body:has(.news-page) { overflow: hidden; }
   max-width: 640px;
   width: 100%;
   margin: 0 auto;
-  padding: 22px 20px calc(30px + env(safe-area-inset-bottom));
+  /* нижний отступ с запасом: не даём нижней панели перекрывать ссылку на источник */
+  padding: 22px 20px calc(84px + env(safe-area-inset-bottom));
 }
 .reader-card h2 {
   margin: 10px 0 14px;
@@ -205,6 +206,37 @@ body:has(.news-page) { overflow: hidden; }
 .news-like.liked { color: #ff5d73; text-shadow: 0 0 10px rgba(255, 93, 115, 0.55); }
 .news-like:active { transform: scale(1.2); }
 #readerLike.liked { color: #ff5d73; }
+
+/* Нижняя панель чтения: «нравится» + переключение статей, всегда на виду */
+.reader-nav-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 51;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: rgba(6, 23, 17, 0.92);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid rgba(232, 195, 154, 0.12);
+}
+.reader-nav-bottom button {
+  font: inherit;
+  font-size: 15px;
+  color: #E8C39A;
+  background: rgba(232, 195, 154, 0.10);
+  border: 1px solid rgba(232, 195, 154, 0.25);
+  border-radius: 14px;
+  padding: 11px 18px;
+  cursor: pointer;
+}
+.reader-nav-bottom button#readerLike { font-size: 20px; line-height: 1; padding: 9px 16px; }
+.reader-nav-bottom button#readerLike.liked { color: #ff5d73; }
+.reader-nav-bottom button:disabled { opacity: 0.35; cursor: default; }
+.reader-nav-bottom button:not(:disabled):active { transform: scale(0.96); }
 
 /* Список избранных */
 .favs-list {

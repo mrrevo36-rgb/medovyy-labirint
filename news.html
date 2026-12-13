@@ -35,11 +35,6 @@
   <div class="reader" id="reader" hidden>
     <div class="reader-bar">
       <button class="reader-back" id="readerBack">← Назад к ленте</button>
-      <div class="reader-nav">
-        <button id="readerLike" title="В избранное">♡</button>
-        <button id="readerPrev" title="Предыдущая статья">‹ Пред.</button>
-        <button id="readerNext" title="Следующая статья">След. ›</button>
-      </div>
     </div>
     <article class="reader-card">
       <p class="news-meta"><b id="readerSource"></b><span id="readerTime"></span></p>
@@ -48,6 +43,12 @@
       <a class="reader-link" id="readerLink" target="_blank" rel="noopener noreferrer">Читать в источнике ↗</a>
       <p class="reader-note">Статьи читаются на сайте источника — он откроется в браузере.</p>
     </article>
+    <!-- Панель переключения статей: зафиксирована внизу, всегда под рукой -->
+    <div class="reader-nav-bottom">
+      <button id="readerLike" title="В избранное">♡</button>
+      <button id="readerPrev" title="Предыдущая статья">‹ Пред.</button>
+      <button id="readerNext" title="Следующая статья">След. ›</button>
+    </div>
   </div>
 
   <!-- Оверлей избранных статей -->
